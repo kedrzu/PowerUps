@@ -21,9 +21,12 @@ app for each.
 ## Install
 
 ```sh
+brew tap kedrzu/tap
+brew trust --cask kedrzu/tap/powerups
 brew install --cask kedrzu/tap/powerups
 ```
 
+Homebrew 7 loads a cask from a third-party tap only once it is trusted, hence `brew trust`.
 `brew upgrade` then keeps it current. Without Homebrew: download `PowerUps-<version>.zip` from
 [Releases](https://github.com/kedrzu/PowerUps/releases), unpack it and move `PowerUps.app` to
 `/Applications`. Either way it is signed with Developer ID and notarized, so it opens without a
