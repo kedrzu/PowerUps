@@ -44,8 +44,9 @@ PowerUp works and why: `README.md` and `docs/spec.md`.
   clicked through by a person.
 - **Git:** every change goes through a pull request, squash-merged; Conventional Commits in English,
   and the PR title becomes the squash commit. The nzyme pin moves only inside a task's PR.
-- **Package updates:** a Paseo schedule on this machine runs `/dev:update-packages` weekly,
-  following `.claude/schedules/update-packages.md`. It is created per machine.
+- **Package updates:** a Paseo schedule on this machine runs `/dev:update-packages` every Tuesday
+  at 09:00 (Europe/Warsaw), following `.claude/schedules/update-packages.md`. It is created per
+  machine.
 - **Agents:** `CLAUDE.md`, the skills under `.claude/skills/` (`ui-design` for the Pen file,
   `code-conventions` for the TypeScript tooling), and the plugins enabled in `.claude/settings.json`.
 
