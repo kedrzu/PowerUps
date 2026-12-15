@@ -27,6 +27,8 @@ Run from the repo root:
 - `make test` (`bun run swift:test`) — the Swift unit tests (XCTest, hosted by the app itself).
 - `make install` — Release build to `/Applications/PowerUps.app` and a restart. **This is how Michał
   sees changes.**
+- `bun run release:signed` (`make dist` with the secrets) — a signed, notarized zip in `dist/`; a
+  published release goes through the Release action. Both: `docs/RELEASING.md`.
 - `make run` — Debug build, a separate TCC identity (see the pitfalls); `make gen` regenerates
   `PowerUps.xcodeproj` from `project.yml`; `make uninstall` removes the app (the Accessibility grant
   has to be revoked by hand in System Settings).
@@ -77,14 +79,20 @@ After a change in `Features/` or `System/`, run `make install` and **ask Michał
 
 # Pitfalls
 
-- **The Accessibility grant is tied to the bundle identity, not the process.** Release is
+- **The Accessibility grant is tied to the designated requirement, not the process.** Release is
   `dev.kedrzu.PowerUps` ("PowerUps"), Debug is `dev.kedrzu.PowerUps.dev` ("PowerUps Dev") — two
   separate rows in System Settings, so the dev loop never wipes the grant of the installed version.
-  When TCC gets stuck: `tccutil reset Accessibility dev.kedrzu.PowerUps.dev`. Signing is
-  `Apple Development`, not ad-hoc, for exactly this reason: an ad-hoc signature re-hashes on every
-  build and invalidates the grant.
-- **Sandbox and hardened runtime are off on purpose.** A sandboxed process cannot get AX access to
-  other applications, which is everything this app does. Do not "fix" it.
+  The requirement in `project.yml` names the bundle id and the team, never a certificate, so the
+  grant survives certificate renewal; do not drop it (`docs/RELEASING.md`), and never sign ad-hoc.
+  When TCC gets stuck: `tccutil reset Accessibility dev.kedrzu.PowerUps.dev`.
+- **TCC can say yes while the window server says no.** A grant whose stored requirement the binary
+  no longer meets (a revoked certificate) still reads `AXIsProcessTrusted() == true`, yet
+  `CGEvent.tapCreate` returns nil. `AccessibilityGrant` turns that refusal into the "permission not
+  effective" state of the menu; the fix is removing PowerUps from the Accessibility list and adding
+  it again.
+- **The sandbox is off on purpose; hardened runtime is on.** A sandboxed process cannot get AX
+  access to other applications, which is everything this app does. Hardened runtime, which
+  notarization requires, restricts none of it (`docs/spec.md`, 6.1). Do not "fix" either.
 - **Nothing but arithmetic in the event tap callback.** One AX call on that path and the system
   disables the tap on timeout — the feature stops working silently, mid-session. Closing runs in a
   `Task.detached` **after** the verdict is returned.

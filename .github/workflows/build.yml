@@ -6,7 +6,8 @@ name: Build
 # cumulative state of the chain up to it, so a green node means that slice compiles on its own.
 #
 # No secrets: the jobs run on plain runners, which is why `setup.build.sh` holds nothing that needs
-# credentials or local infrastructure, and the Swift job builds unsigned. Keep the job names stable.
+# credentials or local infrastructure, and the Swift job builds unsigned. Signing and notarizing is
+# `release.yml`'s alone. Keep the job names stable.
 
 on:
   pull_request:
@@ -66,9 +67,13 @@ jobs:
         run: brew install xcodegen
 
       # The Makefile pins this machine's Xcode path; the runner's comes from xcode-select. Unsigned:
-      # the runner has no Apple Development identity, and the tests need none.
+      # the runner has no signing identity, and the tests need none.
       - name: Lint
         run: make lint DEVELOPER_DIR="$(xcode-select -p)"
 
       - name: Test
         run: make test DEVELOPER_DIR="$(xcode-select -p)" XCODEBUILD_FLAGS="CODE_SIGNING_ALLOWED=NO"
+
+      # The Release configuration is what `release.yml` ships; a pull request proves it compiles.
+      - name: Build Release
+        run: make build DEVELOPER_DIR="$(xcode-select -p)" XCODEBUILD_FLAGS="CODE_SIGNING_ALLOWED=NO"

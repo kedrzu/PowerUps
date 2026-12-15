@@ -71,7 +71,12 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             menu.addItem(item)
         }
 
-        if rows.contains(where: { $0.availability == .missingPermission(.accessibility) }) {
+        // Both are fixed in System Settings: a missing grant by granting it, a
+        // grant that is not honoured by removing PowerUps and adding it again.
+        let needsSettings: [PowerUpAvailability] = [
+            .missingPermission(.accessibility), .permissionNotEffective(.accessibility),
+        ]
+        if rows.contains(where: { needsSettings.contains($0.availability) }) {
             let grant = NSMenuItem(
                 title: "Otwórz Ustawienia systemowe → Dostępność…",
                 action: #selector(grantAccessibility),

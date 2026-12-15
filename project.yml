@@ -16,18 +16,38 @@ settings:
     CURRENT_PROJECT_VERSION: '1'
     DEVELOPMENT_TEAM: 36227N57ZP
     CODE_SIGN_STYLE: Manual
-    # A stable signing identity, on purpose. TCC keys the Accessibility grant on
-    # bundle id *and* signature; an ad-hoc signature re-hashes on every build and
-    # would orphan the grant each time — on a feature that does nothing without it.
+    # Apple Development for the build loop; Release overrides it with Developer ID below.
     CODE_SIGN_IDENTITY: 'Apple Development'
-    # Both off deliberately: a sandboxed process cannot hold Accessibility access
-    # to other applications, which is the whole feature. See docs/spec.md.
-    ENABLE_HARDENED_RUNTIME: NO
+    # The designated requirement: what TCC stores with the Accessibility grant and checks on
+    # every launch. Xcode's default pins the leaf certificate's common name, so a renewed or
+    # rotated certificate orphans the grant (it did once: a revoked Apple Development
+    # certificate silently disabled the event tap). This one asks for the bundle id and any
+    # Apple-issued certificate of this team, so the grant survives every certificate change
+    # and still refuses a binary signed by anyone else. See docs/RELEASING.md.
+    DESIGNATED_REQUIREMENT_FLAGS: >-
+      --requirements "=designated => identifier \"$(PRODUCT_BUNDLE_IDENTIFIER)\"
+      and anchor apple generic and certificate leaf[subject.OU] = \"$(DEVELOPMENT_TEAM)\""
+    OTHER_CODE_SIGN_FLAGS: $(DESIGNATED_REQUIREMENT_FLAGS)
+    # Hardened runtime on, because notarization requires it. It costs this app nothing:
+    # Accessibility, event taps and `dlsym` into an Apple framework are not runtime
+    # exceptions; TCC governs them. See docs/spec.md, 6.1.
+    ENABLE_HARDENED_RUNTIME: YES
+    # Off deliberately: a sandboxed process cannot hold Accessibility access to other
+    # applications, which is the whole feature. See docs/spec.md, 6.1.
     ENABLE_APP_SANDBOX: NO
     ENABLE_USER_SCRIPT_SANDBOXING: NO
     DEAD_CODE_STRIPPING: YES
     GCC_WARN_INHIBIT_ALL_WARNINGS: NO
     SWIFT_TREAT_WARNINGS_AS_ERRORS: NO
+  configs:
+    # What leaves this machine: Developer ID, the only identity macOS opens without a warning,
+    # with a secure timestamp, which notarization requires.
+    Release:
+      CODE_SIGN_IDENTITY: 'Developer ID Application'
+      OTHER_CODE_SIGN_FLAGS: --timestamp $(DESIGNATED_REQUIREMENT_FLAGS)
+      # Without this a plain `xcodebuild build` (not an archive) injects `get-task-allow`,
+      # which notarization rejects.
+      CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
 
 targets:
   PowerUps:

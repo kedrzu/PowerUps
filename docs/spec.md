@@ -16,8 +16,9 @@ A menu-bar app with a list of independent improvements, each with its own switch
 criterion for a single PowerUp: **it can be described in one sentence and turned off with one
 click**.
 
-Out of scope for v1: app icon, localization, auto-update, distribution (notarization, DMG),
-configuration of individual PowerUps beyond on/off.
+Out of scope for v1: app icon, localization, auto-update, configuration of individual PowerUps beyond
+on/off. Distribution was added in December 2026 (section 6.6): a notarized Developer ID zip on
+GitHub Releases, `docs/RELEASING.md`.
 
 ## 3. Default inactivity principle
 
@@ -188,19 +189,39 @@ is rebuilt from the window list, without the dead window, so a click on its outl
 
 ## 6. Technical decisions
 
-### 6.1 Sandbox disabled
+### 6.1 Sandbox disabled, hardened runtime on
 
 A sandboxed process will not get the Accessibility permission for other apps. This is not an
 oversight to fix later; it is a condition of this app's existence. Consequence: distribution through
 the Mac App Store is ruled out, Developer ID remains.
 
+Hardened runtime, on the other hand, is on (since December 2026), because notarization requires it
+and it costs this app nothing. It restricts what a process does to itself: JIT and unsigned
+executable memory, `DYLD_*` variables, loading libraries signed by another team, being attached to
+by a debugger, and access to the camera, microphone, location, contacts, calendars, photos and Apple
+Events unless an entitlement asks for them. PowerUps uses none of those. What it does use sits
+outside the runtime's reach:
+
+- AX calls into other applications and the session-level event tap are governed by TCC's
+  Accessibility grant, not by a runtime exception; notarized apps of this class (Rectangle,
+  alt-tab, Hammerspoon) run hardened.
+- `_AXUIElementGetWindow` is looked up with `dlsym(RTLD_DEFAULT, …)` in HIServices, an Apple
+  framework already loaded; library validation concerns loading images, and nothing is loaded.
+- `SMAppService` (launch at login) needs no entitlement.
+
+If a future PowerUp needs one of the restricted capabilities, it gets the specific
+`com.apple.security.cs.*` entitlement, not a disabled runtime.
+
 ### 6.2 Separate TCC identity for the Debug build
 
-The Accessibility permission is keyed by bundle identifier and signing identity. Two things follow.
+The Accessibility permission is keyed by the app's designated requirement, which TCC stores at
+grant time. Two things follow.
 
 First, an ad-hoc signature recomputes its hash on every build, so the consent would be lost after
 every `make debug`, on a feature that does nothing at all without it. Hence `Apple Development` as
-a fixed identity.
+a fixed identity. The designated requirement names the bundle identifier and the team, not the
+certificate, so the grant survives a renewed certificate and the switch to Developer ID
+(`docs/decisions/team-scoped-designated-requirement.md`).
 
 Second, Debug gets its own identifier (`dev.kedrzu.PowerUps.dev`) and its own name
 ("PowerUps Dev"), so that granting and revoking consent in the development loop (and with this
@@ -267,3 +288,15 @@ and does not react to the window disappearing. Details and excluded levers: sect
 One code change followed: removal of the 250 ms grace period after closing, whose only
 justification was the grid reflowing. `README.md` corrects a promise that had been false since the
 first commit.
+
+### 6.6 Distribution: Developer ID, notarized, from GitHub Releases (2026-12)
+
+With the repository public, PowerUps is installable by others: a zip of the app, signed with
+Developer ID, notarized and stapled, attached to a GitHub release. Not the Mac App Store (6.1), not
+yet a Homebrew cask, not a DMG: a zip is what `notarytool` takes and what Finder unpacks without a
+step in between. Releases are cut by hand from `main` through a draft, so nothing reaches users
+without a person publishing it. Auto-update stays out of scope.
+
+The secrets that sign live in the secret store (`bun secrets`), the only readable copy, and the
+GitHub secrets are set from it; a signed build is possible on any machine logged in to the store,
+with no certificate in its keychain. The procedure: `docs/RELEASING.md`.

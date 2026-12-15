@@ -130,7 +130,9 @@ final class AppEnvironment {
                 availability: powerUp.availability)
         }
         model.rows = rows
-        model.isAccessibilityTrusted = AccessibilityPermission.isTrusted
+        model.accessibility = AccessibilityStatus.from(
+            isTrusted: AccessibilityPermission.isTrusted,
+            availabilities: rows.map(\.availability))
         model.launchAtLogin = LoginItem.isEnabled
         menuBar.apply(rows: rows)
     }

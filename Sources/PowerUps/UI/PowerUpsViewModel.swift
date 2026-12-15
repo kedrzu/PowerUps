@@ -18,6 +18,8 @@ struct PowerUpRow: Identifiable, Equatable {
             return nil
         case .missingPermission(.accessibility):
             return "Wymaga uprawnienia Dostępność"
+        case .permissionNotEffective(.accessibility):
+            return "Uprawnienie Dostępność nie działa — usuń PowerUps z listy i dodaj ponownie"
         case .unsupported(let reason):
             return "Niedostępne: \(reason)"
         }
@@ -32,7 +34,7 @@ struct PowerUpRow: Identifiable, Equatable {
 final class PowerUpsViewModel {
 
     var rows: [PowerUpRow] = []
-    var isAccessibilityTrusted = false
+    var accessibility: AccessibilityStatus = .missing
     var launchAtLogin = false
 
     @ObservationIgnored var onToggle: ((PowerUpID, Bool) -> Void)?

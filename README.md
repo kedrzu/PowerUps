@@ -14,6 +14,15 @@ app for each.
 ╰─────────────────────────────────────────────╯
 ```
 
+## Install
+
+Download `PowerUps-<version>.zip` from [Releases](https://github.com/kedrzu/PowerUps/releases),
+unpack it and move `PowerUps.app` to `/Applications`. It is signed with Developer ID and notarized,
+so it opens without a warning. Requires macOS 26.
+
+The first switch you turn on asks for the Accessibility permission. Updating to a newer release
+keeps it.
+
 ## Guiding principle
 
 **By default nothing runs.** After installation every PowerUp is off, none asks for a permission
@@ -78,6 +87,11 @@ The event tap sees only the middle mouse button, and only when Mission Control i
 installed at launch, not installed for a disabled PowerUp, and does not outlive the closing of
 Mission Control.
 
+**When the menu says the permission does not work** („Uprawnienie Dostępność nie działa"), System
+Settings lists PowerUps as allowed but macOS refuses it anyway, usually because the stored grant
+belongs to an older signature of the app. Remove PowerUps from the Accessibility list with "−", add
+it again (or switch the PowerUp on from the menu) and relaunch PowerUps.
+
 ## Known limitations
 
 - **It relies on undocumented behavior.** Neither the Mission Control background window layer nor
@@ -119,10 +133,12 @@ make gen        # generate PowerUps.xcodeproj from project.yml (the project is n
 make test       # unit tests
 make install    # build Release and install to /Applications
 make run        # Debug build, separate TCC identity ("PowerUps Dev")
+bun run release:signed  # signed, notarized zip in dist/ (secrets from the store)
 make lint       # swift-format, strict (`make format` rewrites)
 ```
 
-How the repo is built, checked and worked on: `ARCHITECTURE.md`.
+How the repo is built, checked and worked on: `ARCHITECTURE.md`. Signing, notarization and
+releases: `docs/RELEASING.md`.
 
 The `Makefile` sets `DEVELOPER_DIR` itself, so there is no need to switch `xcode-select` and break
 the rest of the tooling.

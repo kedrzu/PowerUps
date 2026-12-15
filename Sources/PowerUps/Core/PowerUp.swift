@@ -22,6 +22,9 @@ enum PowerUpRequirement: Hashable, Sendable {
 enum PowerUpAvailability: Equatable, Sendable {
     case available
     case missingPermission(PowerUpRequirement)
+    /// The system reports the permission as granted, but refuses what it
+    /// should allow. See `AccessibilityGrant`.
+    case permissionNotEffective(PowerUpRequirement)
     case unsupported(reason: String)
 }
 

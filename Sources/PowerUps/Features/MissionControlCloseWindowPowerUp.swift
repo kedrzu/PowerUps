@@ -14,14 +14,20 @@ final class MissionControlCloseWindowPowerUp: PowerUp {
     nonisolated let requirements: Set<PowerUpRequirement> = [.accessibility]
 
     private let session: MissionControlSession
+    private var grant = AccessibilityGrant()
 
-    /// Raised when the session discovers the grant is gone, so the app can
-    /// reconcile and the menu can say so.
+    /// Raised when the session discovers the grant is gone or not honoured, so
+    /// the app can reconcile and the menu can say so.
     var onAvailabilityChanged: (() -> Void)?
 
     init(windows: any WindowEnumerating) {
         session = MissionControlSession(windows: windows)
-        session.onTrustLost = { [weak self] in self?.onAvailabilityChanged?() }
+        session.onTapRefused = { [weak self] in
+            guard let self else { return }
+            self.grant.tapRefused(isTrusted: AccessibilityPermission.isTrusted)
+            self.onAvailabilityChanged?()
+        }
+        session.onTapInstalled = { [weak self] in self?.grant.tapInstalled() }
     }
 
     var availability: PowerUpAvailability {
@@ -30,10 +36,9 @@ final class MissionControlCloseWindowPowerUp: PowerUp {
             // public substitute. Without it there is nothing honest to offer.
             return .unsupported(reason: "ten system nie udostępnia mostka AX do okien")
         }
-        guard AccessibilityPermission.isTrusted else {
-            return .missingPermission(.accessibility)
-        }
-        return .available
+        // Read on every reconcile and every menu refresh, which is also how a
+        // withdrawn grant clears a refusal recorded against the previous one.
+        return grant.availability(isTrusted: AccessibilityPermission.isTrusted)
     }
 
     func activate() { session.start() }
