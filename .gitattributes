@@ -1,0 +1,10 @@
+* text=auto eol=lf
+
+# Generated code: collapsed in GitHub diffs, left out of language stats.
+*.loc.ts linguist-generated
+*.gen.ts linguist-generated
+*.gen.d.ts linguist-generated
+**/__generated__/** linguist-generated
+
+# Pen design files: merged node by node (`bun pen merge`, registered by setup.sh), diffed with `bun pen diff`.
+*.pen merge=pen -diff linguist-generated

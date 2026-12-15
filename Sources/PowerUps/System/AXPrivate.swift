@@ -21,7 +21,8 @@ enum AXPrivate {
     /// `RTLD_DEFAULT` is `(void *)-2` on Darwin: search every loaded image.
     private static let getWindow: GetWindowFn? = {
         guard let handle = UnsafeMutableRawPointer(bitPattern: -2),
-              let symbol = dlsym(handle, "_AXUIElementGetWindow") else { return nil }
+            let symbol = dlsym(handle, "_AXUIElementGetWindow")
+        else { return nil }
         return unsafeBitCast(symbol, to: GetWindowFn.self)
     }()
 

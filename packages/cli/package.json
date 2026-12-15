@@ -1,0 +1,20 @@
+{
+    "name": "@powerups/cli",
+    "version": "0.0.0",
+    "private": true,
+    "description": "The PowerUps developer CLI: repo tooling, including the pen commands for the design file",
+    "bin": {
+        "powerups": "src/cli.ts"
+    },
+    "type": "module",
+    "scripts": {
+        "typecheck": "tsgo --noEmit -p tsconfig.json"
+    },
+    "dependencies": {
+        "@nzyme/cli-core": "workspace:*",
+        "@nzyme/pen": "workspace:*"
+    },
+    "devDependencies": {
+        "@nzyme/tsconfig": "workspace:*"
+    }
+}

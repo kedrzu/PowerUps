@@ -1,14 +1,21 @@
 # Xcode lives outside the active developer dir on this machine, so every
 # invocation points DEVELOPER_DIR at it rather than requiring `xcode-select -s`.
-export DEVELOPER_DIR := /Applications/Xcode.app/Contents/Developer
+# Overridable: CI passes the runner's own (`make test DEVELOPER_DIR=...`).
+DEVELOPER_DIR ?= /Applications/Xcode.app/Contents/Developer
+export DEVELOPER_DIR
 
-XCODEBUILD := $(DEVELOPER_DIR)/usr/bin/xcodebuild
+# Extra xcodebuild settings; CI passes CODE_SIGNING_ALLOWED=NO, having no signing identity.
+XCODEBUILD_FLAGS ?=
+
+XCODEBUILD := $(DEVELOPER_DIR)/usr/bin/xcodebuild $(XCODEBUILD_FLAGS)
+SWIFT_FORMAT := xcrun swift-format
+SWIFT_SOURCES := Sources Tests
 DD         := build/DD
 APP_DEBUG  := $(DD)/Build/Products/Debug/PowerUps.app
 APP_REL    := $(DD)/Build/Products/Release/PowerUps.app
 INSTALLED  := /Applications/PowerUps.app
 
-.PHONY: gen build debug test run install uninstall clean
+.PHONY: gen build debug test run install uninstall clean format lint
 
 gen:
 	xcodegen generate
@@ -42,3 +49,11 @@ uninstall:
 
 clean:
 	rm -rf build PowerUps.xcodeproj
+
+# swift-format ships with Xcode; its rules are in `.swift-format`. `lint` fails on any
+# formatting difference or rule violation, `format` rewrites the files in place.
+format:
+	$(SWIFT_FORMAT) format --in-place --parallel --recursive $(SWIFT_SOURCES)
+
+lint:
+	$(SWIFT_FORMAT) lint --strict --parallel --recursive $(SWIFT_SOURCES)

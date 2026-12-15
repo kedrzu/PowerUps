@@ -1,168 +1,176 @@
 # PowerUps
 
-Zbiór drobnych ulepszeń macOS-a, każde osobno włączane i wyłączane, wszystkie za jedną ikoną
-w pasku menu. Rzeczy, których w systemie nie ma, a których brakuje — nie na tyle, żeby kupować
-na każdą osobną aplikację.
+A collection of small macOS improvements, each switched on and off separately, all behind one icon
+in the menu bar. Things the system lacks and that are missed, but not enough to buy a separate
+app for each.
 
 ```
 ╭─────────────────────────────────────────────╮
 │  ⚡︎ PowerUps                                 │
 │                                             │
-│  Zamykanie okien w Mission Control      ◉──  │
-│  Środkowy przycisk myszy na miniaturze       │
-│  zamyka okno.                                │
+│  Close windows in Mission Control       ◉──  │
+│  Middle mouse button on a thumbnail          │
+│  closes the window.                          │
 ╰─────────────────────────────────────────────╯
 ```
 
-## Zasada naczelna
+## Guiding principle
 
-**Domyślnie nie działa nic.** Po instalacji każdy PowerUp jest wyłączony, żaden nie prosi
-o uprawnienie i żaden nie zmienia zachowania systemu. Dopiero przestawienie przełącznika
-włącza jedną konkretną rzecz — i tylko ją.
+**By default nothing runs.** After installation every PowerUp is off, none asks for a permission
+and none changes system behavior. Only flipping a switch turns on one specific thing, and only that
+thing.
 
-To nie jest ostrożność dla samej ostrożności. Aplikacja, która przechwytuje kliknięcia myszy,
-musi umieć powiedzieć dokładnie, kiedy to robi, a „kiedy o to poprosiłeś" jest jedyną odpowiedzią,
-którą da się sprawdzić.
+This is not caution for its own sake. An app that intercepts mouse clicks must be able to say
+exactly when it does so, and "when you asked for it" is the only answer that can be verified.
 
-## PowerUpy
+## PowerUps
 
-### Zamykanie okien w Mission Control
+### Close windows in Mission Control
 
-Otwierasz Mission Control, klikasz środkowym przyciskiem myszy w miniaturę okna — okno się zamyka,
-a Mission Control zostaje otwarte. Można przelecieć przez dwadzieścia okien bez wchodzenia do
-żadnego z nich.
+You open Mission Control and middle-click a window thumbnail. The window closes and Mission Control
+stays open. You can go through twenty windows without entering any of them.
 
-**Czego nie zrobi:**
+**What it will not do:**
 
-- nie ruszy okna pełnoekranowego — jego kafel siedzi w pasku Spaces na górze, to inna geometria
-  i inne znaczenie; środkowy klik tam nie robi nic,
-- nie zamknie okna, które nie ma przycisku zamknięcia (panele, HUD-y, część okien Electrona
-  i Javy). Nie ma tu awaryjnego ⌘W: wymagałby aktywowania cudzej aplikacji, co zburzyłoby
-  Mission Control, a w wielu programach ⌘W zamyka kartę albo dokument, nie okno. Nic się nie
-  dzieje i tyle,
-- nie tknie środkowego kliknięcia **poza** Mission Control. Event tap jest zakładany na czas
-  jednej sesji Mission Control i zdejmowany po niej — poza nią fizycznie go nie ma, więc
-  zamykanie kart w przeglądarce i otwieranie linków w nowej karcie działa bez zmian.
+- It does not touch a full-screen window. Its tile sits in the Spaces bar at the top, which is a
+  different geometry and a different meaning; a middle click there does nothing.
+- It does not close a window that has no close button (panels, HUDs, some Electron and Java
+  windows). There is no fallback ⌘W: it would require activating someone else's app, which would
+  tear down Mission Control, and in many programs ⌘W closes a tab or a document, not the window.
+  Nothing happens, and that is all.
+- It does not touch middle clicks **outside** Mission Control. The event tap is installed for the
+  duration of one Mission Control session and removed after it. Outside a session it physically
+  does not exist, so closing tabs in a browser and opening links in a new tab work unchanged.
 
-**Dlaczego wymaga uprawnienia Dostępność.** Dwie rzeczy naraz: przechwycenie kliknięcia, zanim
-zobaczy je Mission Control, i naciśnięcie przycisku zamknięcia w cudzym oknie. Obie są za tym
-uprawnieniem i obu nie da się zrobić inaczej.
+**Why it needs the Accessibility permission.** Two things at once: intercepting the click before
+Mission Control sees it, and pressing the close button in someone else's window. Both are behind
+that permission and neither can be done any other way.
 
-## Jak to w ogóle działa
+## How it works
 
-macOS nie ma publicznego API do Mission Control. Ma za to jedną właściwość, na której cały ten
-feature stoi: **kiedy Mission Control jest otwarte, zwykła lista okien raportuje każde okno już
-w pozycji i rozmiarze jego miniatury.** Miniatury nie są osobnymi obiektami — to te same okna,
-przeskalowane przez window server.
+macOS has no public API for Mission Control. It does have one property on which this whole feature
+stands: **while Mission Control is open, the ordinary window list reports every window already at
+the position and size of its thumbnail.** The thumbnails are not separate objects; they are the
+same windows, scaled by the window server.
 
-Zmierzone na macOS 26.6.2: okno Arca, zwykle na pół ekranu, z otwartym Mission Control zgłasza
-się jako `782,930 634x497`; okno Findera jako `36,329 298x160`. To są komórki siatki.
+Measured on macOS 26.6.2: an Arc window, usually half the screen, reports as `782,930 634x497`
+with Mission Control open; a Finder window as `36,329 298x160`. These are the grid cells.
 
-Z tego wynika cała prostota reszty. `kCGWindowNumber` **jest** prawdziwym identyfikatorem okna,
-a `kCGWindowOwnerPID` jego procesem — więc nie ma tu żadnego dopasowywania miniatury do okna po
-tytule, żadnych fallbacków na proporcje, żadnego zgadywania przy dwóch oknach o tej samej nazwie.
-Trafienie to `CGRect.contains`. (Inaczej zresztą być nie mogło: w tym samym pomiarze tytuły okien
-były puste dla wszystkich — tytuły wymagają uprawnienia do nagrywania ekranu, o które PowerUps
-nie prosi i prosić nie zamierza.)
+The simplicity of the rest follows from this. `kCGWindowNumber` **is** the real window identifier,
+and `kCGWindowOwnerPID` its process, so there is no matching of a thumbnail to a window by title,
+no fallbacks on aspect ratio, no guessing with two windows of the same name. A hit is
+`CGRect.contains`. (It could not have been otherwise: in the same measurement the window titles
+were empty for all windows, because titles require the screen recording permission, which
+PowerUps does not ask for and does not intend to.)
 
-Samo wykrycie, że Mission Control jest otwarte, to sprawdzenie, czy Dock ma okno na warstwie 18.
-To jedyna wersjonowana stała w całym projekcie i mieszka w jednym pliku
-(`Core/MissionControl/MissionControlSurface.swift`), bo na macOS 27 powierzchnia przenosi się
-z Docka do WindowManagera. Obie generacje są sprawdzane naraz.
+Detecting that Mission Control is open is a check whether the Dock has a window on layer 18. This
+is the only versioned constant in the whole project and it lives in one file
+(`Core/MissionControl/MissionControlSurface.swift`), because on macOS 27 the surface moves from
+the Dock to WindowManager. Both generations are checked at once.
 
-## Uprawnienia i prywatność
+## Permissions and privacy
 
-Jedno uprawnienie: **Dostępność**. Nie ma nagrywania ekranu, nie ma monitorowania klawiatury,
-nie ma sieci — w binarce nie ma kodu sieciowego. Jedyne, co aplikacja zapisuje, to stan
-przełączników w `UserDefaults`.
+One permission: **Accessibility**. No screen recording, no keyboard monitoring, no network, and
+there is no network code in the binary. The only thing the app writes is the state of the switches
+in `UserDefaults`.
 
-Event tap widzi wyłącznie środkowy przycisk myszy i wyłącznie wtedy, gdy Mission Control jest
-otwarte. Nie jest zakładany przy starcie, nie jest zakładany dla wyłączonego PowerUpa i nie
-przeżywa zamknięcia Mission Control.
+The event tap sees only the middle mouse button, and only when Mission Control is open. It is not
+installed at launch, not installed for a disabled PowerUp, and does not outlive the closing of
+Mission Control.
 
-## Znane ograniczenia
+## Known limitations
 
-- **Opiera się na nieudokumentowanym zachowaniu.** Ani warstwa okna tła Mission Control, ani to,
-  że lista okien raportuje ramki miniatur, nie są niczym obiecanym przez Apple. Aktualizacja
-  systemu może to zepsuć — i raz już przesunęła (macOS 27 przeniósł powierzchnię do innego
-  procesu). Kiedy przestanie działać, jedna linijka w logu wystarczy, żeby zobaczyć, gdzie się
-  przeniosła.
-- **Jeden most przez prywatne API.** `_AXUIElementGetWindow` to jedyne połączenie między światem
-  `CGWindowID` a światem Accessibility; nic publicznego ich nie łączy. Wyszukiwany przez `dlsym`,
-  więc gdyby zniknął, PowerUp zgłasza się jako niedostępny, zamiast wywalać całą aplikację przy
-  starcie.
-- **Okna z innych Spaces** nie są widoczne w głównej siatce Mission Control i nie da się ich trafić.
-- **Zamknięte okno zostawia w Mission Control pustą obwiednię.** Okno naprawdę znika — z listy
-  okien ubywa go w ciągu sekundy — ale Mission Control zamraża układ kafli w chwili otwarcia
-  i nie przebudowuje go. Zostaje martwy obszar, który dalej podświetla się pod kursorem, aż do
-  wyjścia z Mission Control.
+- **It relies on undocumented behavior.** Neither the Mission Control background window layer nor
+  the fact that the window list reports thumbnail frames is anything Apple has promised. A system
+  update can break it, and one already moved it (macOS 27 moved the surface to another process).
+  When it stops working, one line in the log is enough to see where it moved.
+- **One bridge through a private API.** `_AXUIElementGetWindow` is the only connection between the
+  `CGWindowID` world and the Accessibility world; nothing public links them. It is looked up via
+  `dlsym`, so if it disappeared, the PowerUp reports itself as unavailable instead of crashing the
+  whole app at launch.
+- **Windows from other Spaces** are not visible in the main Mission Control grid and cannot be hit.
+- **A closed window leaves an empty outline in Mission Control.** The window really disappears (it
+  drops out of the window list within a second), but Mission Control freezes the tile layout at the
+  moment of opening and does not rebuild it. A dead area remains that still highlights under the
+  cursor until Mission Control is exited.
 
-  Zmierzone na macOS 26.6.2: pozostałe kafle po zamknięciu stoją co do piksela w tych samych
-  miejscach po 1 s i po 3 s, a Dock nie udostępnia Mission Control w drzewie Accessibility, więc
-  nie ma czego nacisnąć, żeby wymusić przebudowę. Ten sam objaw mają inne aplikacje tej klasy
+  Measured on macOS 26.6.2: after a close, the remaining tiles stay exactly where they were, to the
+  pixel, after 1 s and after 3 s, and the Dock does not expose Mission Control in the Accessibility
+  tree, so there is nothing to press to force a rebuild. Other apps of this class show the same
+  symptom
   ([CloseUp #7](https://github.com/oomol-lab/CloseUp/issues/7),
   [MissionControlBuddy #10](https://github.com/namchind/MissionControlBuddy/issues/10)).
 
-  PowerUps sam w martwe kafle nie celuje: trafienia liczone są z listy okien, więc środkowy klik
-  w obwiednię zamkniętego okna nie robi nic — nie zamyka też sąsiada.
+  PowerUps itself does not target dead tiles: hits are computed from the window list, so a middle
+  click on the outline of a closed window does nothing, and does not close a neighbor either.
 
-## Budowanie
+## Development
 
-Wymaga macOS 26+, Xcode 26+ i [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+Requires macOS 26+, Xcode 26+, [XcodeGen](https://github.com/yonaskolb/XcodeGen) and
+[Bun](https://bun.sh) (the repo's tooling: lint, format, the design file's `pen` commands).
 
 ```sh
-make gen        # wygeneruj PowerUps.xcodeproj z project.yml (projekt nie jest w gicie)
-make test       # testy jednostkowe
-make install    # zbuduj Release i zainstaluj do /Applications
-make run        # wersja Debug, osobna tożsamość TCC („PowerUps Dev")
+zsh setup.sh    # once per clone or worktree: nzyme submodule, tooling, PowerUps.xcodeproj
+bunx pen login  # once per machine, for design rounds in design/powerups.pen
 ```
 
-`Makefile` sam ustawia `DEVELOPER_DIR`, więc nie trzeba przestawiać `xcode-select` i psuć reszty
-toolingu.
+```sh
+make gen        # generate PowerUps.xcodeproj from project.yml (the project is not in git)
+make test       # unit tests
+make install    # build Release and install to /Applications
+make run        # Debug build, separate TCC identity ("PowerUps Dev")
+make lint       # swift-format, strict (`make format` rewrites)
+```
 
-Build Debug ma osobny identyfikator bundla (`dev.kedrzu.PowerUps.dev`) i osobną nazwę, więc
-pojawia się w Ustawieniach systemu jako własny wiersz. Dzięki temu nadawanie i cofanie uprawnienia
-w pętli deweloperskiej nie dotyka zgody wydanej zainstalowanej kopii.
+How the repo is built, checked and worked on: `ARCHITECTURE.md`.
 
-## Weryfikacja ręczna
+The `Makefile` sets `DEVELOPER_DIR` itself, so there is no need to switch `xcode-select` and break
+the rest of the tooling.
 
-Testy jednostkowe pokrywają parsowanie, geometrię i reguły włączania. Reszty nie da się sprawdzić
-inaczej niż ręką na myszy — tę listę przechodzi się po każdej zmianie w `Features/` lub `System/`:
+The Debug build has a separate bundle identifier (`dev.kedrzu.PowerUps.dev`) and a separate name,
+so it appears in System Settings as its own row. This way granting and revoking the permission in
+the development loop does not touch the consent given to the installed copy.
 
-1. **PowerUp wyłączony:** środkowy klik na kartę w przeglądarce zamyka kartę. Nic się nie zmieniło.
-2. **Włącz PowerUp**, otwórz kilka okien w kilku aplikacjach. F3 → środkowy klik na miniaturę →
-   okno znika, Mission Control zostaje otwarte. Po kafelku zostaje pusta obwiednia — tak ma być,
-   patrz „Znane ograniczenia".
-3. Od razu drugi środkowy klik na inną miniaturę → zamyka się **właściwe** okno, nie sąsiad.
-   Klik w obwiednię już zamkniętego okna → nic się nie dzieje.
-4. Lewy klik na miniaturę → normalne przejście do okna. Środkowy klik w puste tło → nic się nie
-   dzieje i Mission Control **nie** znika. Esc → wychodzi normalnie.
-5. Poza Mission Control: środkowy klik na kartę zamyka kartę, środkowy klik na link otwiera go
-   w nowej karcie.
-6. Wejście do Mission Control swipem trzema palcami, przełączenie Spaces w środku, potem środkowy
-   klik → dalej działa.
-7. Kafel aplikacji pełnoekranowej w górnym pasku → nic się nie dzieje.
-8. `killall Dock`, odczekaj chwilę, powtórz punkt 2.
-9. Cofnij Dostępność w Ustawieniach systemu → wpis w menu przechodzi w „Wymaga uprawnienia
-   Dostępność" w ciągu ~2 s, środkowy klik w Mission Control nic nie robi. Nadaj z powrotem →
-   wraca bez dotykania przełącznika.
+## Manual verification
 
-## Architektura
+Unit tests cover parsing, geometry and the enabling rules. The rest can only be checked by hand on
+a mouse; this list is run after every change in `Features/` or `System/`:
 
-`Sources/PowerUps/Core/` importuje **wyłącznie Foundation i CoreGraphics** — bez AppKit, bez
-Accessibility. Wszystko, co dotyka systemu, idzie przez wstrzykiwane protokoły z `Core/Seams.swift`,
-co pozwala testować logikę Mission Control bez Mission Control. Pilnuje tego test.
+1. **PowerUp off:** a middle click on a browser tab closes the tab. Nothing has changed.
+2. **Turn the PowerUp on**, open several windows in several apps. F3, then a middle click on a
+   thumbnail: the window disappears and Mission Control stays open. An empty outline remains where
+   the tile was; that is expected, see "Known limitations".
+3. Immediately a second middle click on another thumbnail: the **right** window closes, not a
+   neighbor. A click on the outline of an already closed window: nothing happens.
+4. Left click on a thumbnail: normal switch to the window. Middle click on empty background:
+   nothing happens and Mission Control does **not** go away. Esc: exits normally.
+5. Outside Mission Control: a middle click on a tab closes the tab, a middle click on a link opens
+   it in a new tab.
+6. Enter Mission Control with a three-finger swipe, switch Spaces in the middle, then middle
+   click: it still works.
+7. Tile of a full-screen app in the top bar: nothing happens.
+8. `killall Dock`, wait a moment, repeat step 2.
+9. Revoke Accessibility in System Settings: the menu entry changes to „Wymaga uprawnienia
+   Dostępność" ("Requires the Accessibility permission") within ~2 s, and a middle click in
+   Mission Control does nothing. Grant it again: it comes back without touching the switch.
+
+## Architecture
+
+`Sources/PowerUps/Core/` imports **only Foundation and CoreGraphics**: no AppKit, no
+Accessibility. Everything that touches the system goes through injected protocols from
+`Core/Seams.swift`, which makes it possible to test the Mission Control logic without Mission
+Control. A test enforces this.
 
 ```
 Sources/PowerUps/
-  App/          bootstrap, delegat, korzeń kompozycji
-  Core/         protokół PowerUp, rejestr, czysta logika Mission Control
-  System/       event tap, Accessibility, lista okien, uprawnienia, preferencje
-  Features/     sesja Mission Control i sam PowerUp
-  UI/           menu bar, okno Ustawień
+  App/          bootstrap, delegate, composition root
+  Core/         PowerUp protocol, registry, pure Mission Control logic
+  System/       event tap, Accessibility, window list, permissions, preferences
+  Features/     Mission Control session and the PowerUp itself
+  UI/           menu bar, Settings window
 ```
 
-Sercem części „włączone/wyłączone" jest jedna metoda: `PowerUpRegistry.reconcile()`. Stan docelowy
-to `włączony ∧ dostępny`, a start aplikacji, przestawienie przełącznika, nadanie uprawnienia
-i jego cofnięcie tylko zmieniają wejścia i wołają ją ponownie. Nie ma maszyny stanów, która mogłaby
-rozjechać się z tym, co widać w menu — bo nie ma maszyny stanów.
+The heart of the on/off part is one method: `PowerUpRegistry.reconcile()`. The target state is
+`enabled ∧ available`, and app launch, flipping a switch, granting the permission and revoking it
+only change the inputs and call it again. There is no state machine that could drift from what the
+menu shows, because there is no state machine.

@@ -39,11 +39,11 @@ enum AXWindowCloser {
 
         var button: CFTypeRef?
         guard AXUIElementCopyAttributeValue(window, kAXCloseButtonAttribute as CFString, &button) == .success,
-              let button,
-              // CF casts are unchecked. Some apps answer this attribute with
-              // something that is not an element at all, and a bare `as!` there
-              // is a crash rather than a failure.
-              CFGetTypeID(button) == AXUIElementGetTypeID()
+            let button,
+            // CF casts are unchecked. Some apps answer this attribute with
+            // something that is not an element at all, and a bare `as!` there
+            // is a crash rather than a failure.
+            CFGetTypeID(button) == AXUIElementGetTypeID()
         else { return .noCloseButton }
 
         // Deliberately no ⌘W fallback. Synthesising it means activating the app,
@@ -76,13 +76,13 @@ enum AXWindowCloser {
 
         var children: CFTypeRef?
         guard AXUIElementCopyAttributeValue(app, kAXChildrenAttribute as CFString, &children) == .success,
-              let elements = children as? [AXUIElement]
+            let elements = children as? [AXUIElement]
         else { return nil }
 
         return elements.first { element in
             var role: CFTypeRef?
             guard AXUIElementCopyAttributeValue(element, kAXRoleAttribute as CFString, &role) == .success,
-                  (role as? String) == kAXWindowRole
+                (role as? String) == kAXWindowRole
             else { return false }
             return AXPrivate.windowID(of: element) == windowID
         }
@@ -95,7 +95,7 @@ enum AXWindowCloser {
     private static func isFullScreen(_ window: AXUIElement) -> Bool {
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(window, "AXFullScreen" as CFString, &value) == .success,
-              let value, CFGetTypeID(value) == CFBooleanGetTypeID()
+            let value, CFGetTypeID(value) == CFBooleanGetTypeID()
         else { return false }
         return CFBooleanGetValue(unsafeDowncast(value, to: CFBoolean.self))
     }

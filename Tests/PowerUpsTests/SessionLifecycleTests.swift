@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PowerUps
 
 final class SessionLifecycleTests: XCTestCase {

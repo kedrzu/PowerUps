@@ -1,12 +1,16 @@
 import CoreGraphics
 import XCTest
+
 @testable import PowerUps
 
 final class ThumbnailInfoTests: XCTestCase {
 
     func testKeepsOrdinaryWindows() throws {
-        let entries = [windowEntry(number: 61483, pid: 33646, layer: 0, owner: "Arc",
-                                   bounds: CGRect(x: 782, y: 930, width: 634, height: 497))]
+        let entries = [
+            windowEntry(
+                number: 61483, pid: 33646, layer: 0, owner: "Arc",
+                bounds: CGRect(x: 782, y: 930, width: 634, height: 497))
+        ]
         let result = [ThumbnailInfo].actionable(from: entries, excludingPIDs: [])
         // `XCTUnwrap` rather than `result[0]`: an empty result is exactly the
         // failure this test exists to catch, and subscripting it would trap and
@@ -32,8 +36,10 @@ final class ThumbnailInfoTests: XCTestCase {
     }
 
     func testDropsDegenerateFrames() {
-        let entries = [windowEntry(bounds: CGRect(x: 0, y: 0, width: 0, height: 0)),
-                       windowEntry(bounds: CGRect(x: 0, y: 0, width: 800, height: 1))]
+        let entries = [
+            windowEntry(bounds: CGRect(x: 0, y: 0, width: 0, height: 0)),
+            windowEntry(bounds: CGRect(x: 0, y: 0, width: 800, height: 1)),
+        ]
         XCTAssertTrue([ThumbnailInfo].actionable(from: entries, excludingPIDs: []).isEmpty)
     }
 
@@ -53,8 +59,10 @@ final class ThumbnailInfoTests: XCTestCase {
     /// Mid-retile the window server briefly reports tiles parked off-screen.
     func testDropsFramesNotOnAnyDisplay() {
         let screen = CGRect(x: 0, y: 0, width: 3360, height: 1890)
-        let entries = [windowEntry(number: 1, bounds: CGRect(x: 100, y: 100, width: 200, height: 150)),
-                       windowEntry(number: 2, bounds: CGRect(x: -4000, y: 100, width: 200, height: 150))]
+        let entries = [
+            windowEntry(number: 1, bounds: CGRect(x: 100, y: 100, width: 200, height: 150)),
+            windowEntry(number: 2, bounds: CGRect(x: -4000, y: 100, width: 200, height: 150)),
+        ]
         let result = [ThumbnailInfo].actionable(from: entries, excludingPIDs: [], displays: [screen])
         XCTAssertEqual(result.map(\.windowID), [1])
     }
@@ -77,8 +85,10 @@ final class ThumbnailHitTestTests: XCTestCase {
     }
 
     func testFrontmostWins() {
-        let list = [thumbnail(1, CGRect(x: 0, y: 0, width: 100, height: 100)),
-                    thumbnail(2, CGRect(x: 50, y: 50, width: 100, height: 100))]
+        let list = [
+            thumbnail(1, CGRect(x: 0, y: 0, width: 100, height: 100)),
+            thumbnail(2, CGRect(x: 50, y: 50, width: 100, height: 100)),
+        ]
         XCTAssertEqual(list.frontmost(containing: CGPoint(x: 60, y: 60))?.windowID, 1)
     }
 

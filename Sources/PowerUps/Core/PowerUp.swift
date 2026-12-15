@@ -8,7 +8,6 @@ import Foundation
 
 struct PowerUpID: RawRepresentable, Hashable, Sendable {
     let rawValue: String
-    init(rawValue: String) { self.rawValue = rawValue }
 }
 
 extension PowerUpID {

@@ -3,23 +3,23 @@ name: PowerUps
 options:
   bundleIdPrefix: dev.kedrzu
   deploymentTarget:
-    macOS: "26.0"
+    macOS: '26.0'
   createIntermediateGroups: true
   developmentLanguage: pl
   groupSortPosition: top
 
 settings:
   base:
-    SWIFT_VERSION: "6.0"
+    SWIFT_VERSION: '6.0'
     SWIFT_STRICT_CONCURRENCY: complete
-    MARKETING_VERSION: "0.1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: '0.1.0'
+    CURRENT_PROJECT_VERSION: '1'
     DEVELOPMENT_TEAM: 36227N57ZP
     CODE_SIGN_STYLE: Manual
     # A stable signing identity, on purpose. TCC keys the Accessibility grant on
     # bundle id *and* signature; an ad-hoc signature re-hashes on every build and
     # would orphan the grant each time — on a feature that does nothing without it.
-    CODE_SIGN_IDENTITY: "Apple Development"
+    CODE_SIGN_IDENTITY: 'Apple Development'
     # Both off deliberately: a sandboxed process cannot hold Accessibility access
     # to other applications, which is the whole feature. See docs/spec.md.
     ENABLE_HARDENED_RUNTIME: NO
@@ -36,7 +36,7 @@ targets:
     sources:
       - path: Sources/PowerUps
         excludes:
-          - "Resources/Info.plist"
+          - 'Resources/Info.plist'
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.kedrzu.PowerUps

@@ -22,17 +22,19 @@ enum ScreenGeometry {
     /// `pivotHeight` is the height of the **menu-bar** display, whichever display
     /// the rect itself is on: both systems pivot about that one screen.
     static func appKitFrame(fromCG rect: CGRect, pivotHeight: CGFloat) -> CGRect {
-        CGRect(x: rect.minX,
-               y: pivotHeight - rect.maxY,
-               width: rect.width,
-               height: rect.height)
+        CGRect(
+            x: rect.minX,
+            y: pivotHeight - rect.maxY,
+            width: rect.width,
+            height: rect.height)
     }
 
     /// AppKit global → CG global. The same reflection, so it is its own inverse.
     static func cgFrame(fromAppKit rect: CGRect, pivotHeight: CGFloat) -> CGRect {
-        CGRect(x: rect.minX,
-               y: pivotHeight - rect.maxY,
-               width: rect.width,
-               height: rect.height)
+        CGRect(
+            x: rect.minX,
+            y: pivotHeight - rect.maxY,
+            width: rect.width,
+            height: rect.height)
     }
 }
