@@ -28,9 +28,12 @@ final class MissionControlSession {
     private var swallowedDown = false
     private var everHadThumbnails = false
 
-    /// Raised when the event tap refuses to install, which in practice means the
-    /// Accessibility grant went away underneath us.
-    var onTrustLost: (() -> Void)?
+    /// Raised when the event tap refuses to install: either the Accessibility
+    /// grant went away underneath us, or it is still listed but no longer
+    /// honoured (see `AccessibilityGrant`).
+    var onTapRefused: (() -> Void)?
+    /// Raised every time the event tap installs, which proves the grant works.
+    var onTapInstalled: (() -> Void)?
 
     init(windows: any WindowEnumerating) {
         self.windows = windows
@@ -115,12 +118,16 @@ final class MissionControlSession {
             ))
 
         guard started else {
-            // `CGEvent.tapCreate` returning nil has exactly one cause worth
-            // reporting, and it is not a transient one.
-            log.error("nie udało się założyć event tapa — brak uprawnienia Accessibility?")
-            onTrustLost?()
+            // `CGEvent.tapCreate` returning nil is never transient: either the
+            // grant is gone, or TCC lists it but the window server no longer
+            // honours it (a revoked or replaced signing certificate).
+            let trusted = AccessibilityPermission.isTrusted
+            log.error(
+                "nie udało się założyć event tapa (AXIsProcessTrusted: \(trusted, privacy: .public))")
+            onTapRefused?()
             return
         }
+        onTapInstalled?()
         log.notice("Mission Control otwarte, tap założony")
     }
 

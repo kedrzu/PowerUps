@@ -29,6 +29,8 @@
         "tests": "TZ=UTC bun nzyme git affected 'packages/**/*.test.ts' 'scripts/**/*.test.ts' -- bun test --timeout 10000",
         "tests:full": "TZ=UTC bun test --timeout 10000 --pass-with-no-tests --path-ignore-patterns='**/*.spec.ts' --path-ignore-patterns='**/dist/**' ./packages ./scripts",
         "pen": "powerups pen",
+        "secrets": "powerups secrets",
+        "release:signed": "powerups secrets run -- make dist",
         "index": "nzyme index",
         "clean": "del \"**/dist\" \"**/.nx\" \"**/.nzyme\" \"**/*.tsbuildinfo\" \"!**/node_modules/**\"",
         "clean:npm": "del \"**/node_modules\"",

@@ -40,22 +40,61 @@ struct SettingsView: View {
     /// Permanently visible, granted or not. Every app in this category answers
     /// the same support question all day, and answering it in place costs one row.
     private var accessibility: some View {
-        HStack(spacing: 8) {
-            Image(
-                systemName: model.isAccessibilityTrusted
-                    ? "checkmark.circle.fill" : "exclamationmark.triangle.fill"
-            )
-            .foregroundStyle(model.isAccessibilityTrusted ? Color.green : Color.orange)
-            Text(
-                model.isAccessibilityTrusted
-                    ? "Dostępność: uprawnienie nadane"
-                    : "Dostępność: brak uprawnienia"
-            )
-            .font(.callout)
-            Spacer()
-            if !model.isAccessibilityTrusted {
-                Button("Otwórz Ustawienia…") { model.onGrantAccessibility?() }
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Image(
+                    systemName: model.accessibility == .granted
+                        ? "checkmark.circle.fill" : "exclamationmark.triangle.fill"
+                )
+                .foregroundStyle(accessibilityColor)
+                Text(accessibilityTitle)
+                    .font(.callout)
+                Spacer()
+                if model.accessibility != .granted {
+                    Button("Otwórz Ustawienia…") { model.onGrantAccessibility?() }
+                }
             }
+            if let hint = accessibilityHint {
+                Text(hint)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var accessibilityTitle: String {
+        switch model.accessibility {
+        case .granted: return "Dostępność: uprawnienie nadane"
+        case .missing: return "Dostępność: brak uprawnienia"
+        case .notEffective: return "Dostępność: uprawnienie nie działa"
+        }
+    }
+
+    private var accessibilityColor: Color {
+        switch model.accessibility {
+        case .granted: return .green
+        case .missing: return .orange
+        // Red, not amber: the user did everything right and it still fails.
+        case .notEffective: return .red
+        }
+    }
+
+    /// Both non-granted states share one way out. A switch already on in System
+    /// Settings for an app that is not trusted means the stored grant belongs to
+    /// an older signature of PowerUps, and only a fresh grant replaces it.
+    private var accessibilityHint: String? {
+        switch model.accessibility {
+        case .granted:
+            return nil
+        case .missing:
+            return "Jeśli PowerUps jest już włączony na liście, usuń go przyciskiem „−” i dodaj ponownie."
+        case .notEffective:
+            return """
+                System zgłasza uprawnienie, ale go nie honoruje (zwykle po zmianie certyfikatu, którym \
+                podpisano aplikację). Usuń PowerUps z listy Dostępność przyciskiem „−”, dodaj go \
+                ponownie i uruchom PowerUps jeszcze raz.
+                """
         }
     }
 }

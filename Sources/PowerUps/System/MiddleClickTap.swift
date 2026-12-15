@@ -23,8 +23,10 @@ final class MiddleClickTap {
     var isRunning: Bool { tap != nil }
 
     /// Returns `false` when the tap could not be created, which in practice means
-    /// exactly one thing: Accessibility is not granted. Treat it as a second,
-    /// independent permission check.
+    /// the window server does not honour this process's Accessibility grant:
+    /// there is none, or TCC lists one the current signature no longer satisfies.
+    /// Treat it as a second, independent permission check — the one that cannot
+    /// be fooled by a stale row in System Settings.
     @discardableResult
     func start(handlers: Handlers) -> Bool {
         guard tap == nil else { return true }

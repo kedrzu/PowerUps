@@ -2,7 +2,7 @@ import AppKit
 import ApplicationServices
 import Foundation
 
-/// The Accessibility grant, and the only two things one can honestly do about it.
+/// The Accessibility grant, and the few things one can honestly do about it.
 ///
 /// There is no notification for a grant and none for a revocation, so every
 /// caller here polls. That is not a shortcut; the system offers nothing else.
@@ -14,16 +14,35 @@ enum AccessibilityPermission {
 
     /// Shows the system alert, once.
     ///
-    /// Only ever called at the moment the user switches a power-up on. The alert
-    /// appears at most once per app identity and does not come back, so spending
-    /// it at launch — before anyone has asked for anything — wastes the one
-    /// chance to ask in a context that explains itself.
+    /// Only ever called when the user asks for the grant: switching a power-up on,
+    /// or the "grant" action. The alert appears at most once per app identity and
+    /// does not come back, so spending it at launch — before anyone has asked for
+    /// anything — wastes the one chance to ask in a context that explains itself.
+    /// Spent or not, the call puts the app on the Accessibility list.
     @discardableResult
     static func prompt() -> Bool {
         // The literal rather than `kAXTrustedCheckOptionPrompt`: the SDK
         // declares that constant as a mutable global, which Swift 6 will not let
         // anyone read across actors. Its value is documented and fixed.
         return AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+    }
+
+    /// Removes this app's row from the Accessibility list, the terminal's version
+    /// of "−" in System Settings. For a grant TCC reports but the window server
+    /// refuses: it was stored for an older signature, and `prompt()` cannot
+    /// replace a row TCC already counts as granted. Best effort: when it fails,
+    /// the user still lands in System Settings and removes the row by hand.
+    static func resetGrant() {
+        guard let bundleID = Bundle.main.bundleIdentifier else { return }
+        let tccutil = Process()
+        tccutil.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+        tccutil.arguments = ["reset", "Accessibility", bundleID]
+        do {
+            try tccutil.run()
+            tccutil.waitUntilExit()
+        } catch {
+            return
+        }
     }
 
     /// For the user who dismissed the system alert and now has nowhere to go.

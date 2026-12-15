@@ -1,0 +1,87 @@
+name: Release
+
+# Builds a release of PowerUps from `main` into a draft GitHub release: Developer ID signed, notarized,
+# stapled, zipped (`make dist`, `scripts/dist.sh`). The draft is published by hand, which is also when
+# GitHub creates the tag. How to release and the one-time setup: `docs/RELEASING.md`.
+#
+# Secrets (the secret store holds the only readable copy): `APPLE_CERTIFICATE` (base64 .p12) and
+# `APPLE_CERTIFICATE_PASSWORD` are imported into a temporary keychain, `APPLE_SIGNING_IDENTITY` picks
+# the identity, `APPLE_ID`, `APPLE_PASSWORD` and `APPLE_TEAM_ID` notarize. A release without them
+# would be an app macOS refuses to open, so the run fails instead of drafting an unsigned one.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version, without the leading v (0.2.0)
+        type: string
+        required: true
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Release
+    # The app targets macOS 26, so it needs the macOS 26 SDK.
+    runs-on: macos-26
+    timeout-minutes: 60
+    permissions:
+      # The draft release.
+      contents: write
+    env:
+      # Inputs reach the shell only through the environment, never interpolated into a script.
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check the request
+        env:
+          HAS_SECRETS: >-
+            ${{ secrets.APPLE_CERTIFICATE != '' && secrets.APPLE_CERTIFICATE_PASSWORD != ''
+            && secrets.APPLE_SIGNING_IDENTITY != '' && secrets.APPLE_ID != ''
+            && secrets.APPLE_PASSWORD != '' && secrets.APPLE_TEAM_ID != '' }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Releases are built from main only, not $GITHUB_REF."
+            exit 1
+          fi
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The version must look like 0.2.0, got '$VERSION'."
+            exit 1
+          fi
+          if [ "$HAS_SECRETS" != "true" ]; then
+            echo "::error::The Apple signing secrets are not all set; see docs/RELEASING.md, One-time setup."
+            exit 1
+          fi
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::A release v$VERSION already exists."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      # The Makefile pins this machine's Xcode path; the runner's comes from xcode-select.
+      - name: Build, sign and notarize
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: make dist DEVELOPER_DIR="$(xcode-select -p)" VERSION="$VERSION" BUILD_NUMBER="$BUILD_NUMBER"
+
+      - name: Draft the release
+        run: |
+          gh release create "v$VERSION" "dist/PowerUps-$VERSION.zip" \
+            --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
+            --title "PowerUps $VERSION" --generate-notes
