@@ -1,6 +1,6 @@
 /**
- * Every secret PowerUps uses, for `bun secrets …`. All of them sign and notarize a release
- * (`docs/RELEASING.md`); a development build needs none.
+ * Every secret PowerUps uses, for `bun secrets …`. The Apple ones sign and notarize a release, the
+ * deploy key publishes it to Homebrew (`docs/RELEASING.md`); a development build needs none.
  */
 import { defineSecret } from '@nzyme/secrets/defineSecret.js';
 
@@ -26,4 +26,8 @@ export const APPLE_PASSWORD = defineSecret('APPLE_PASSWORD', {
 
 export const APPLE_TEAM_ID = defineSecret('APPLE_TEAM_ID', {
     description: 'The Apple Developer team ID',
+});
+
+export const HOMEBREW_TAP_DEPLOY_KEY = defineSecret('HOMEBREW_TAP_DEPLOY_KEY', {
+    description: 'The private half of a deploy key with write access to kedrzu/homebrew-tap, an OpenSSH key',
 });

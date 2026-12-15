@@ -2,7 +2,8 @@
 
 A release is a zip of `PowerUps.app` on GitHub Releases, signed with Developer ID, notarized and
 stapled, so macOS opens it without a warning. The Release action builds it into a draft; publishing
-the draft is done by hand.
+the draft is done by hand, and publishing puts it into the Homebrew tap `kedrzu/homebrew-tap`, where
+`brew upgrade` finds it.
 
 ## Code identity
 
@@ -62,7 +63,13 @@ Why hardened runtime does not conflict with the app: `docs/spec.md`, 6.1.
 
 3. Publish the draft. GitHub creates the tag `v0.2.0` at the commit the run built.
 
-A failed run leaves nothing behind but its log; fix the cause and run it again.
+4. Publishing starts `.github/workflows/cask.yml`: it downloads the published zip, renders
+   `packaging/powerups.rb.tmpl` with its sha256 (`scripts/cask.sh`) and pushes `Casks/powerups.rb` to
+   `kedrzu/homebrew-tap` as `powerups 0.2.0`. A draft cannot do this: its zip is not public, so a
+   cask pointing at it would fail to download. If the run fails, fix the cause and push the cask
+   again with `gh workflow run cask.yml -f version=0.2.0`.
+
+A failed Release run leaves nothing behind but its log; fix the cause and run it again.
 
 ### A signed build on this machine
 
@@ -113,6 +120,17 @@ artifact the action uploads. It needs no certificate in the keychain.
 
    The repository is public: the secrets reach only workflows started from this repository, never a
    pull request from a fork.
+
+5. **The Homebrew tap's deploy key.** The cask workflow pushes with an SSH deploy key that can write
+   to `kedrzu/homebrew-tap` and nothing else; its private half is `HOMEBREW_TAP_DEPLOY_KEY`:
+
+   ```sh
+   ssh-keygen -t ed25519 -N '' -C "PowerUps cask workflow" -f tap-key
+   gh repo deploy-key add tap-key.pub -R kedrzu/homebrew-tap --allow-write --title "PowerUps cask workflow"
+   bun secrets set HOMEBREW_TAP_DEPLOY_KEY <tap-key
+   gh secret set HOMEBREW_TAP_DEPLOY_KEY <tap-key
+   rm tap-key tap-key.pub
+   ```
 
 When the Developer ID certificate is renewed, repeat steps 1, 3 (`APPLE_CERTIFICATE` and its password)
 and 4. Installed copies keep their grant: the designated requirement does not name the certificate.

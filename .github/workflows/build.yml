@@ -55,6 +55,10 @@ jobs:
       - name: Tests
         run: bun run tests:full
 
+      # The release's zip does not exist here, so any well-formed sha256 stands in for it.
+      - name: Cask
+        run: scripts/cask.sh 0.0.0 "$(printf '%064d' 0)"
+
   swift:
     name: Swift
     # The app targets macOS 26, so it needs the macOS 26 SDK.

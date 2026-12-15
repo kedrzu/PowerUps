@@ -20,12 +20,18 @@ app for each.
 
 ## Install
 
-Download `PowerUps-<version>.zip` from [Releases](https://github.com/kedrzu/PowerUps/releases),
-unpack it and move `PowerUps.app` to `/Applications`. It is signed with Developer ID and notarized,
-so it opens without a warning. Requires macOS 26.
+```sh
+brew install --cask kedrzu/tap/powerups
+```
+
+`brew upgrade` then keeps it current. Without Homebrew: download `PowerUps-<version>.zip` from
+[Releases](https://github.com/kedrzu/PowerUps/releases), unpack it and move `PowerUps.app` to
+`/Applications`. Either way it is signed with Developer ID and notarized, so it opens without a
+warning. Requires macOS 26.
 
 The first switch you turn on asks for the Accessibility permission. Updating to a newer release
-keeps it.
+keeps it. A copy already in `/Applications` (installed by hand or by `make install`) blocks the cask:
+remove it first, or install with `--force`.
 
 ## Guiding principle
 
