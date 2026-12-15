@@ -27,9 +27,11 @@ struct SettingsView: View {
 
             accessibility
 
-            Toggle("Uruchamiaj przy logowaniu", isOn: Binding(
-                get: { model.launchAtLogin },
-                set: { model.onLaunchAtLoginChanged?($0) }))
+            Toggle(
+                "Uruchamiaj przy logowaniu",
+                isOn: Binding(
+                    get: { model.launchAtLogin },
+                    set: { model.onLaunchAtLoginChanged?($0) }))
         }
         .padding(24)
         .frame(width: SettingsMetrics.windowWidth, alignment: .leading)
@@ -39,13 +41,17 @@ struct SettingsView: View {
     /// the same support question all day, and answering it in place costs one row.
     private var accessibility: some View {
         HStack(spacing: 8) {
-            Image(systemName: model.isAccessibilityTrusted
-                  ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                .foregroundStyle(model.isAccessibilityTrusted ? Color.green : Color.orange)
-            Text(model.isAccessibilityTrusted
-                 ? "Dostępność: uprawnienie nadane"
-                 : "Dostępność: brak uprawnienia")
-                .font(.callout)
+            Image(
+                systemName: model.isAccessibilityTrusted
+                    ? "checkmark.circle.fill" : "exclamationmark.triangle.fill"
+            )
+            .foregroundStyle(model.isAccessibilityTrusted ? Color.green : Color.orange)
+            Text(
+                model.isAccessibilityTrusted
+                    ? "Dostępność: uprawnienie nadane"
+                    : "Dostępność: brak uprawnienia"
+            )
+            .font(.callout)
             Spacer()
             if !model.isAccessibilityTrusted {
                 Button("Otwórz Ustawienia…") { model.onGrantAccessibility?() }

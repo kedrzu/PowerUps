@@ -30,23 +30,26 @@ final class MiddleClickTap {
         guard tap == nil else { return true }
         self.handlers = handlers
 
-        let mask = CGEventMask((1 << CGEventType.otherMouseDown.rawValue)
-                             | (1 << CGEventType.otherMouseUp.rawValue))
+        let mask = CGEventMask(
+            (1 << CGEventType.otherMouseDown.rawValue)
+                | (1 << CGEventType.otherMouseUp.rawValue))
 
-        guard let created = CGEvent.tapCreate(
-            // Session level, not HID: HID needs root and sees events before
-            // remapping. This sits between the two, which is where we beat
-            // Mission Control to the click.
-            tap: .cgSessionEventTap,
-            // Ahead of taps installed by BetterTouchTool, Karabiner and friends.
-            place: .headInsertEventTap,
-            // Must be an active tap. A listen-only tap cannot drop an event.
-            options: .defaultTap,
-            eventsOfInterest: mask,
-            callback: middleClickTapCallback,
-            // Unretained: the tap's lifetime sits strictly inside this object's.
-            userInfo: Unmanaged.passUnretained(self).toOpaque()
-        ) else {
+        guard
+            let created = CGEvent.tapCreate(
+                // Session level, not HID: HID needs root and sees events before
+                // remapping. This sits between the two, which is where we beat
+                // Mission Control to the click.
+                tap: .cgSessionEventTap,
+                // Ahead of taps installed by BetterTouchTool, Karabiner and friends.
+                place: .headInsertEventTap,
+                // Must be an active tap. A listen-only tap cannot drop an event.
+                options: .defaultTap,
+                eventsOfInterest: mask,
+                callback: middleClickTapCallback,
+                // Unretained: the tap's lifetime sits strictly inside this object's.
+                userInfo: Unmanaged.passUnretained(self).toOpaque()
+            )
+        else {
             self.handlers = nil
             return false
         }
@@ -92,7 +95,7 @@ final class MiddleClickTap {
     /// event would already have been delivered.
     fileprivate nonisolated func handle(type: CGEventType, event: CGEvent) -> Bool {
         #if DEBUG
-        dispatchPrecondition(condition: .onQueue(.main))
+            dispatchPrecondition(condition: .onQueue(.main))
         #endif
         // Buttons 2…31 all arrive as `.otherMouseDown`. 0 is left, 1 is right.
         guard event.getIntegerValueField(.mouseEventButtonNumber) == 2 else { return true }
@@ -110,10 +113,12 @@ final class MiddleClickTap {
 
 /// Top-level, so it converts to a bare `@convention(c)` function pointer. The
 /// only channel back to Swift state is `refcon`.
-private func middleClickTapCallback(proxy: CGEventTapProxy,
-                                    type: CGEventType,
-                                    event: CGEvent,
-                                    refcon: UnsafeMutableRawPointer?) -> Unmanaged<CGEvent>? {
+private func middleClickTapCallback(
+    proxy: CGEventTapProxy,
+    type: CGEventType,
+    event: CGEvent,
+    refcon: UnsafeMutableRawPointer?
+) -> Unmanaged<CGEvent>? {
     guard let refcon else { return Unmanaged.passUnretained(event) }
     let tap = Unmanaged<MiddleClickTap>.fromOpaque(refcon).takeUnretainedValue()
 

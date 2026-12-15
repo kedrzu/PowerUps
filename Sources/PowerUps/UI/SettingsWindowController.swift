@@ -6,10 +6,11 @@ import SwiftUI
 final class SettingsWindowController: NSWindowController, NSWindowDelegate {
 
     init(model: PowerUpsViewModel) {
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: SettingsMetrics.windowWidth, height: 320),
-                              styleMask: [.titled, .closable],
-                              backing: .buffered,
-                              defer: false)
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: SettingsMetrics.windowWidth, height: 320),
+            styleMask: [.titled, .closable],
+            backing: .buffered,
+            defer: false)
         window.title = "PowerUps"
         window.isReleasedWhenClosed = false
         super.init(window: window)

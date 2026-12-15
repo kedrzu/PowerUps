@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+
 @testable import PowerUps
 
 final class FakePowerUpStore: PowerUpPreferenceStoring, @unchecked Sendable {
@@ -27,11 +28,13 @@ final class SpyPowerUp: PowerUp {
 
 /// Builds a `CGWindowList` entry with the real system keys, so the parsing under
 /// test meets exactly the shape the system hands over.
-func windowEntry(number: Int? = 1,
-                 pid: Int? = 100,
-                 layer: Int? = 0,
-                 owner: String? = "App",
-                 bounds: CGRect? = CGRect(x: 0, y: 0, width: 100, height: 80)) -> [String: Any] {
+func windowEntry(
+    number: Int? = 1,
+    pid: Int? = 100,
+    layer: Int? = 0,
+    owner: String? = "App",
+    bounds: CGRect? = CGRect(x: 0, y: 0, width: 100, height: 80)
+) -> [String: Any] {
     var entry: [String: Any] = [:]
     if let number { entry[kCGWindowNumber as String] = number }
     if let pid { entry[kCGWindowOwnerPID as String] = pid }

@@ -122,11 +122,12 @@ final class AppEnvironment {
     private func refresh() {
         let rows = registry.order.compactMap { id -> PowerUpRow? in
             guard let powerUp = registry.powerUp(id) else { return nil }
-            return PowerUpRow(id: id,
-                              title: powerUp.title,
-                              summary: powerUp.summary,
-                              isEnabled: registry.isEnabled(id),
-                              availability: powerUp.availability)
+            return PowerUpRow(
+                id: id,
+                title: powerUp.title,
+                summary: powerUp.summary,
+                isEnabled: registry.isEnabled(id),
+                availability: powerUp.availability)
         }
         model.rows = rows
         model.isAccessibilityTrusted = AccessibilityPermission.isTrusted

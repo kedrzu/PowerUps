@@ -72,9 +72,10 @@ final class MissionControlSession {
         let dockPID = windows.pid(forBundleIdentifier: SystemBundleIdentifier.dock)
         let windowManagerPID = windows.pid(forBundleIdentifier: SystemBundleIdentifier.windowManager)
 
-        surfacePresent = MissionControlSurface.isPresent(in: entries,
-                                                         dockPID: dockPID,
-                                                         windowManagerPID: windowManagerPID)
+        surfacePresent = MissionControlSurface.isPresent(
+            in: entries,
+            dockPID: dockPID,
+            windowManagerPID: windowManagerPID)
 
         switch lifecycle.tick(surfacePresent: surfacePresent) {
         case .begin:
@@ -99,17 +100,19 @@ final class MissionControlSession {
         if let dockPID { excluded.insert(dockPID) }
         if let windowManagerPID { excluded.insert(windowManagerPID) }
 
-        thumbnails = .actionable(from: entries,
-                                 excludingPIDs: excluded,
-                                 displays: windows.displayBounds())
+        thumbnails = .actionable(
+            from: entries,
+            excludingPIDs: excluded,
+            displays: windows.displayBounds())
         if !thumbnails.isEmpty { everHadThumbnails = true }
     }
 
     private func beginSession() {
-        let started = tap.start(handlers: MiddleClickTap.Handlers(
-            onMiddleDown: { [weak self] point in self?.handleMiddleDown(at: point) ?? true },
-            onMiddleUp: { [weak self] point in self?.handleMiddleUp(at: point) ?? true }
-        ))
+        let started = tap.start(
+            handlers: MiddleClickTap.Handlers(
+                onMiddleDown: { [weak self] point in self?.handleMiddleDown(at: point) ?? true },
+                onMiddleUp: { [weak self] point in self?.handleMiddleUp(at: point) ?? true }
+            ))
 
         guard started else {
             // `CGEvent.tapCreate` returning nil has exactly one cause worth
@@ -177,7 +180,8 @@ final class MissionControlSession {
         // answers; doing that here is how a tap earns `tapDisabledByTimeout`.
         Task.detached(priority: .userInitiated) {
             let outcome = AXWindowCloser.close(windowID: windowID, ownerPID: ownerPID)
-            log.notice("""
+            log.notice(
+                """
                 zamykanie #\(windowID, privacy: .public) \
                 \(ownerName, privacy: .public)(\(ownerPID, privacy: .public)): \
                 \(outcome.rawValue, privacy: .public)

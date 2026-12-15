@@ -29,8 +29,9 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         if visible {
             guard item == nil else { return }
             let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-            status.button?.image = NSImage(systemSymbolName: "bolt.fill",
-                                           accessibilityDescription: "PowerUps")
+            status.button?.image = NSImage(
+                systemSymbolName: "bolt.fill",
+                accessibilityDescription: "PowerUps")
             status.button?.toolTip = "PowerUps"
             let menu = NSMenu()
             menu.delegate = self
@@ -54,9 +55,10 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.removeAllItems()
 
         for (index, row) in rows.enumerated() {
-            let item = NSMenuItem(title: row.title,
-                                  action: #selector(togglePowerUp(_:)),
-                                  keyEquivalent: "")
+            let item = NSMenuItem(
+                title: row.title,
+                action: #selector(togglePowerUp(_:)),
+                keyEquivalent: "")
             item.target = self
             item.tag = index
             item.state = row.isEnabled ? .on : .off
@@ -70,24 +72,27 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         }
 
         if rows.contains(where: { $0.availability == .missingPermission(.accessibility) }) {
-            let grant = NSMenuItem(title: "Otwórz Ustawienia systemowe → Dostępność…",
-                                   action: #selector(grantAccessibility),
-                                   keyEquivalent: "")
+            let grant = NSMenuItem(
+                title: "Otwórz Ustawienia systemowe → Dostępność…",
+                action: #selector(grantAccessibility),
+                keyEquivalent: "")
             grant.target = self
             menu.addItem(grant)
         }
 
         menu.addItem(.separator())
 
-        let settings = NSMenuItem(title: "Ustawienia…",
-                                  action: #selector(openSettings),
-                                  keyEquivalent: ",")
+        let settings = NSMenuItem(
+            title: "Ustawienia…",
+            action: #selector(openSettings),
+            keyEquivalent: ",")
         settings.target = self
         menu.addItem(settings)
 
-        let quit = NSMenuItem(title: "Zakończ PowerUps",
-                              action: #selector(quit),
-                              keyEquivalent: "q")
+        let quit = NSMenuItem(
+            title: "Zakończ PowerUps",
+            action: #selector(quit),
+            keyEquivalent: "q")
         quit.target = self
         menu.addItem(quit)
     }
@@ -112,10 +117,13 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         let result = NSMutableAttributedString(
             string: title,
             attributes: [.font: NSFont.menuFont(ofSize: 0)])
-        result.append(NSAttributedString(
-            string: "\n" + note,
-            attributes: [.font: NSFont.menuFont(ofSize: NSFont.smallSystemFontSize),
-                         .foregroundColor: NSColor.secondaryLabelColor]))
+        result.append(
+            NSAttributedString(
+                string: "\n" + note,
+                attributes: [
+                    .font: NSFont.menuFont(ofSize: NSFont.smallSystemFontSize),
+                    .foregroundColor: NSColor.secondaryLabelColor,
+                ]))
         return result
     }
 }

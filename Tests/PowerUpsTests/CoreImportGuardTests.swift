@@ -13,9 +13,9 @@ final class CoreImportGuardTests: XCTestCase {
 
     func testCoreImportsNothingFromTheSystemUI() throws {
         let coreURL = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()      // PowerUpsTests
-            .deletingLastPathComponent()      // Tests
-            .deletingLastPathComponent()      // repo root
+            .deletingLastPathComponent()  // PowerUpsTests
+            .deletingLastPathComponent()  // Tests
+            .deletingLastPathComponent()  // repo root
             .appendingPathComponent("Sources/PowerUps/Core")
 
         let files = try FileManager.default
@@ -31,8 +31,9 @@ final class CoreImportGuardTests: XCTestCase {
                 guard trimmed.hasPrefix("import ") else { continue }
                 let module = String(trimmed.dropFirst("import ".count))
                     .trimmingCharacters(in: .whitespaces)
-                XCTAssertTrue(Self.allowed.contains(module),
-                              "Core/\(file) importuje \(module); dozwolone są tylko \(Self.allowed.sorted())")
+                XCTAssertTrue(
+                    Self.allowed.contains(module),
+                    "Core/\(file) importuje \(module); dozwolone są tylko \(Self.allowed.sorted())")
             }
         }
     }

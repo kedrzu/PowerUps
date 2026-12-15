@@ -13,18 +13,21 @@ let appMenuItem = NSMenuItem()
 mainMenu.addItem(appMenuItem)
 
 let appMenu = NSMenu()
-appMenu.addItem(withTitle: "O programie PowerUps",
-                action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
-                keyEquivalent: "")
+appMenu.addItem(
+    withTitle: "O programie PowerUps",
+    action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
+    keyEquivalent: "")
 appMenu.addItem(.separator())
-appMenu.addItem(withTitle: "Zakończ PowerUps",
-                action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+appMenu.addItem(
+    withTitle: "Zakończ PowerUps",
+    action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 appMenuItem.submenu = appMenu
 
 let windowMenuItem = NSMenuItem()
 let windowMenu = NSMenu(title: "Okno")
-windowMenu.addItem(withTitle: "Zamknij",
-                   action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+windowMenu.addItem(
+    withTitle: "Zamknij",
+    action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
 windowMenuItem.submenu = windowMenu
 mainMenu.addItem(windowMenuItem)
 

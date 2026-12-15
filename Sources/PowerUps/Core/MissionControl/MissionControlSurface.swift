@@ -22,12 +22,15 @@ enum MissionControlSurface {
     /// macOS 27+: WindowManager draws it, one per display.
     static let windowManagerExposeLayer = 19
 
-    static func isPresent(in windows: [[String: Any]],
-                          dockPID: pid_t?,
-                          windowManagerPID: pid_t?) -> Bool {
+    static func isPresent(
+        in windows: [[String: Any]],
+        dockPID: pid_t?,
+        windowManagerPID: pid_t?
+    ) -> Bool {
         windows.contains { entry in
             guard let pid = entry.pid(kCGWindowOwnerPID),
-                  let layer = entry.int(kCGWindowLayer) else { return false }
+                let layer = entry.int(kCGWindowLayer)
+            else { return false }
             if let dockPID, pid == dockPID, layer == dockExposeLayer { return true }
             if let windowManagerPID, pid == windowManagerPID, layer == windowManagerExposeLayer { return true }
             return false

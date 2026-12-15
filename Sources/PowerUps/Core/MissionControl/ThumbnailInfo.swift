@@ -29,14 +29,15 @@ extension ThumbnailInfo {
     /// read while it is actively being rewritten by an animation.
     init?(entry: [String: Any]) {
         guard let windowID = entry.windowID(kCGWindowNumber),
-              let ownerPID = entry.pid(kCGWindowOwnerPID),
-              let frame = entry.rect(kCGWindowBounds)
+            let ownerPID = entry.pid(kCGWindowOwnerPID),
+            let frame = entry.rect(kCGWindowBounds)
         else { return nil }
 
-        self.init(windowID: windowID,
-                  ownerPID: ownerPID,
-                  ownerName: entry.string(kCGWindowOwnerName) ?? "",
-                  frame: frame)
+        self.init(
+            windowID: windowID,
+            ownerPID: ownerPID,
+            ownerName: entry.string(kCGWindowOwnerName) ?? "",
+            frame: frame)
     }
 }
 
@@ -53,14 +54,16 @@ extension Array where Element == ThumbnailInfo {
     /// - An anchor outside every display is the window server reporting a tile
     ///   that is still flying to its place. Skipped when `displays` is empty, so
     ///   tests need not invent a screen.
-    static func actionable(from entries: [[String: Any]],
-                           excludingPIDs: Set<pid_t>,
-                           displays: [CGRect] = []) -> [ThumbnailInfo] {
+    static func actionable(
+        from entries: [[String: Any]],
+        excludingPIDs: Set<pid_t>,
+        displays: [CGRect] = []
+    ) -> [ThumbnailInfo] {
         entries.compactMap { entry -> ThumbnailInfo? in
             guard entry.int(kCGWindowLayer) == 0,
-                  let info = ThumbnailInfo(entry: entry),
-                  !excludingPIDs.contains(info.ownerPID),
-                  info.frame.width > 1, info.frame.height > 1
+                let info = ThumbnailInfo(entry: entry),
+                !excludingPIDs.contains(info.ownerPID),
+                info.frame.width > 1, info.frame.height > 1
             else { return nil }
 
             if !displays.isEmpty {
