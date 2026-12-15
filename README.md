@@ -89,8 +89,10 @@ Mission Control.
 
 **When the menu says the permission does not work** („Uprawnienie Dostępność nie działa"), System
 Settings lists PowerUps as allowed but macOS refuses it anyway, usually because the stored grant
-belongs to an older signature of the app. Remove PowerUps from the Accessibility list with "−", add
-it again (or switch the PowerUp on from the menu) and relaunch PowerUps.
+belongs to an older signature of the app. "Otwórz Ustawienia systemowe → Dostępność…" in the menu
+fixes it: it drops the dead row (`tccutil reset Accessibility dev.kedrzu.PowerUps`), adds PowerUps to
+the list again and opens System Settings on it, where it only needs switching on. When that fails,
+remove PowerUps with "−" by hand and switch the PowerUp on from the menu.
 
 ## Known limitations
 
@@ -169,6 +171,9 @@ a mouse; this list is run after every change in `Features/` or `System/`:
 9. Revoke Accessibility in System Settings: the menu entry changes to „Wymaga uprawnienia
    Dostępność" ("Requires the Accessibility permission") within ~2 s, and a middle click in
    Mission Control does nothing. Grant it again: it comes back without touching the switch.
+10. Remove PowerUps from the Accessibility list with "−", then click „Otwórz Ustawienia systemowe →
+    Dostępność…" in the menu: System Settings opens with PowerUps back on the list, switched off.
+    Switch it on: the PowerUp starts working within ~2 s, no "+" and no relaunch.
 
 ## Architecture
 

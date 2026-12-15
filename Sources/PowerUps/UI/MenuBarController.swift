@@ -72,7 +72,8 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         }
 
         // Both are fixed in System Settings: a missing grant by granting it, a
-        // grant that is not honoured by removing PowerUps and adding it again.
+        // grant that is not honoured by granting it anew (the action drops the
+        // dead row first).
         let needsSettings: [PowerUpAvailability] = [
             .missingPermission(.accessibility), .permissionNotEffective(.accessibility),
         ]
