@@ -1,0 +1,16 @@
+{
+    "worktree": {
+        "setup": "zsh setup.sh"
+    },
+    "metadataGeneration": {
+        "branchName": {
+            "instructions": "Use `<type>/<short-kebab-slug>`, where type is a Conventional Commits type (feat, fix, refactor, perf, docs, test, build, ci, chore)."
+        },
+        "commitMessage": {
+            "instructions": "Conventional Commits: `<type>(<scope>): <summary>` in English, imperative, lowercase summary, no trailing period. The scope is optional: the area touched (e.g. `mission-control`, `cli`, `design`); omit it for repo-wide changes. Mark breaking changes with `!` after the scope."
+        },
+        "pullRequest": {
+            "instructions": "The title becomes the squash commit on main, so it follows the commit style: `<type>(<scope>): <summary>`. The body says what changed and why, in English."
+        }
+    }
+}
