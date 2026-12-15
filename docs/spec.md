@@ -16,9 +16,9 @@ A menu-bar app with a list of independent improvements, each with its own switch
 criterion for a single PowerUp: **it can be described in one sentence and turned off with one
 click**.
 
-Out of scope for v1: app icon, localization, auto-update, configuration of individual PowerUps beyond
+Out of scope for v1: localization, an in-app updater, configuration of individual PowerUps beyond
 on/off. Distribution was added in December 2026 (section 6.6): a notarized Developer ID zip on
-GitHub Releases, `docs/RELEASING.md`.
+GitHub Releases and a Homebrew cask that updates it, `docs/RELEASING.md`.
 
 ## 3. Default inactivity principle
 
@@ -293,9 +293,14 @@ first commit.
 
 With the repository public, PowerUps is installable by others: a zip of the app, signed with
 Developer ID, notarized and stapled, attached to a GitHub release. Not the Mac App Store (6.1), not
-yet a Homebrew cask, not a DMG: a zip is what `notarytool` takes and what Finder unpacks without a
-step in between. Releases are cut by hand from `main` through a draft, so nothing reaches users
-without a person publishing it. Auto-update stays out of scope.
+a DMG: a zip is what `notarytool` takes and what Finder unpacks without a step in between. Releases
+are cut by hand from `main` through a draft, so nothing reaches users without a person publishing it.
+
+Updates go through a Homebrew cask in `kedrzu/homebrew-tap`, pushed when a release is published:
+`brew upgrade` is the update mechanism. No in-app updater (Sparkle): it would be the app's first
+external dependency, with its own signing key and appcast, for users who all install through
+Homebrew anyway. The Accessibility grant survives the replacement, because the designated
+requirement names the team, not the certificate.
 
 The secrets that sign live in the secret store (`bun secrets`), the only readable copy, and the
 GitHub secrets are set from it; a signed build is possible on any machine logged in to the store,

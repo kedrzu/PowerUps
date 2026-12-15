@@ -1,0 +1,21 @@
+# Rendered by scripts/cask.sh into kedrzu/homebrew-tap's Casks/powerups.rb; edit the template, not
+# the tap.
+cask "powerups" do
+  version "@VERSION@"
+  sha256 "@SHA256@"
+
+  url "https://github.com/kedrzu/PowerUps/releases/download/v#{version}/PowerUps-#{version}.zip"
+  name "PowerUps"
+  desc "Small system improvements behind one menu bar icon"
+  homepage "https://github.com/kedrzu/PowerUps"
+
+  depends_on macos: :tahoe
+
+  app "PowerUps.app"
+
+  uninstall quit: "dev.kedrzu.PowerUps"
+
+  # The Accessibility grant is not removed here: macOS keeps it in System Settings, and only the user
+  # (or `tccutil reset Accessibility dev.kedrzu.PowerUps`) can drop it.
+  zap trash: "~/Library/Preferences/dev.kedrzu.PowerUps.plist"
+end
