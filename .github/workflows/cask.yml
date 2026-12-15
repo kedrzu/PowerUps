@@ -1,17 +1,21 @@
 name: Cask
 
-# Puts a published release into kedrzu/homebrew-tap, so `brew upgrade` picks it up. It runs when a
-# release is published, not when `release.yml` drafts one: a draft's zip is not public, and a cask
-# pointing at it would fail to download. The cask is rendered from `packaging/powerups.rb.tmpl` by
-# `scripts/cask.sh` with the sha256 of the published zip. Run it by hand with a version to push the
-# cask of an already published release again. Steps: `docs/RELEASING.md`.
+# Puts a published release into kedrzu/homebrew-tap, so `brew upgrade` picks it up. `release.yml`
+# calls it after publishing; a release published by the workflow's own token would not trigger a
+# `release` event, so it is called rather than triggered. The cask is rendered from
+# `packaging/powerups.rb.tmpl` by `scripts/cask.sh` with the sha256 of the published zip. Run it by
+# hand with a version to push the cask of a published release again. Steps: `docs/RELEASING.md`.
 #
 # Secret: `HOMEBREW_TAP_DEPLOY_KEY`, the private half of a deploy key with write access to
 # kedrzu/homebrew-tap and nothing else.
 
 on:
-  release:
-    types: [published]
+  workflow_call:
+    inputs:
+      version:
+        description: The published version, without the leading v (0.2.0)
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
       version:
@@ -33,7 +37,7 @@ jobs:
     timeout-minutes: 10
     env:
       # Inputs reach the shell only through the environment, never interpolated into a script.
-      TAG: ${{ github.event.release.tag_name || format('v{0}', inputs.version) }}
+      TAG: v${{ inputs.version }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Checkout

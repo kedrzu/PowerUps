@@ -1,22 +1,26 @@
 name: Release
 
-# Builds a release of PowerUps from `main` into a draft GitHub release: Developer ID signed, notarized,
-# stapled, zipped (`make dist`, `scripts/dist.sh`). The draft is published by hand, which is also when
-# GitHub creates the tag. How to release and the one-time setup: `docs/RELEASING.md`.
+# Every push to `main` that carries a `feat`, `fix`, `perf` or breaking change is released, with no
+# draft and nobody approving it: `version` computes the next version from the Conventional Commits
+# since the last `v*` tag (`scripts/conventionalRelease.ts`), `release` tests, builds, signs,
+# notarizes and staples it (`make dist`, `scripts/dist.sh`) and publishes the GitHub release with its
+# tag, and `cask` pushes it to kedrzu/homebrew-tap (`cask.yml`). A push of only `docs`, `chore`, `ci`
+# and the like releases nothing. Run it by hand to retry a failed release: it releases whatever is
+# unreleased on `main`. How it works and the one-time setup: `docs/RELEASING.md`.
 #
 # Secrets (the secret store holds the only readable copy): `APPLE_CERTIFICATE` (base64 .p12) and
 # `APPLE_CERTIFICATE_PASSWORD` are imported into a temporary keychain, `APPLE_SIGNING_IDENTITY` picks
 # the identity, `APPLE_ID`, `APPLE_PASSWORD` and `APPLE_TEAM_ID` notarize. A release without them
-# would be an app macOS refuses to open, so the run fails instead of drafting an unsigned one.
+# would be an app macOS refuses to open, so the run fails instead. `cask.yml` needs
+# `HOMEBREW_TAP_DEPLOY_KEY`.
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
-    inputs:
-      version:
-        description: The version, without the leading v (0.2.0)
-        type: string
-        required: true
 
+# One release at a time, none cancelled. A run waiting behind another computes its version only when
+# it starts, from the tag the earlier one created.
 concurrency:
   group: release
   cancel-in-progress: false
@@ -25,17 +29,47 @@ permissions:
   contents: read
 
 jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Check the branch
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Releases are built from main only, not $GITHUB_REF."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # The whole history and the tags: the version is counted from the last tag.
+          fetch-depth: 0
+
+      - name: Setup bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Compute the version
+        id: version
+        run: bun scripts/conventionalRelease.ts version
+
   release:
     name: Release
+    needs: version
+    if: needs.version.outputs.version != ''
     # The app targets macOS 26, so it needs the macOS 26 SDK.
     runs-on: macos-26
     timeout-minutes: 60
     permissions:
-      # The draft release.
+      # The release and its tag.
       contents: write
     env:
-      # Inputs reach the shell only through the environment, never interpolated into a script.
-      VERSION: ${{ inputs.version }}
+      VERSION: ${{ needs.version.outputs.version }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Check the request
@@ -45,14 +79,6 @@ jobs:
             && secrets.APPLE_SIGNING_IDENTITY != '' && secrets.APPLE_ID != ''
             && secrets.APPLE_PASSWORD != '' && secrets.APPLE_TEAM_ID != '' }}
         run: |
-          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
-            echo "::error::Releases are built from main only, not $GITHUB_REF."
-            exit 1
-          fi
-          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::The version must look like 0.2.0, got '$VERSION'."
-            exit 1
-          fi
           if [ "$HAS_SECRETS" != "true" ]; then
             echo "::error::The Apple signing secrets are not all set; see docs/RELEASING.md, One-time setup."
             exit 1
@@ -69,6 +95,9 @@ jobs:
         run: brew install xcodegen
 
       # The Makefile pins this machine's Xcode path; the runner's comes from xcode-select.
+      - name: Test
+        run: make test DEVELOPER_DIR="$(xcode-select -p)" XCODEBUILD_FLAGS="CODE_SIGNING_ALLOWED=NO"
+
       - name: Build, sign and notarize
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
@@ -80,8 +109,16 @@ jobs:
           BUILD_NUMBER: ${{ github.run_number }}
         run: make dist DEVELOPER_DIR="$(xcode-select -p)" VERSION="$VERSION" BUILD_NUMBER="$BUILD_NUMBER"
 
-      - name: Draft the release
+      - name: Publish the release
         run: |
           gh release create "v$VERSION" "dist/PowerUps-$VERSION.zip" \
-            --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
-            --title "PowerUps $VERSION" --generate-notes
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "PowerUps $VERSION" --generate-notes --latest
+
+  cask:
+    name: Cask
+    needs: [version, release]
+    uses: ./.github/workflows/cask.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+    secrets: inherit

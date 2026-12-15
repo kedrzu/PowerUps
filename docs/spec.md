@@ -266,10 +266,16 @@ have shown up as a feature that simply does nothing, with no error and no trace 
 
 With the repository public, PowerUps is installable by others: a zip of the app, signed with
 Developer ID, notarized and stapled, attached to a GitHub release. Not the Mac App Store (6.1), not
-a DMG: a zip is what `notarytool` takes and what Finder unpacks without a step in between. Releases
-are cut by hand from `main` through a draft, so nothing reaches users without a person publishing it.
+a DMG: a zip is what `notarytool` takes and what Finder unpacks without a step in between.
 
-Updates go through a Homebrew cask in `kedrzu/homebrew-tap`, pushed when a release is published:
+Every merge to `main` releases itself, with no draft and no approval: the version follows from the
+PR titles, which are Conventional Commits (`feat` minor, `fix` and `perf` patch, breaking major, the
+rest nothing). A first version cut releases through a hand-published draft; it was dropped before the
+first release, because the review it bought repeated the pull request's, and the owner wanted every
+change out as soon as it builds. What still stands between a merge and users: the PR's CI, and the
+release run's own `make test` and notarization.
+
+Updates go through a Homebrew cask in `kedrzu/homebrew-tap`, pushed after each release:
 `brew upgrade` is the update mechanism. No in-app updater (Sparkle): it would be the app's first
 external dependency, with its own signing key and appcast, for users who all install through
 Homebrew anyway. The Accessibility grant survives the replacement, because the designated

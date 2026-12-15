@@ -27,8 +27,9 @@ Run from the repo root:
 - `make test` (`bun run swift:test`) — the Swift unit tests (XCTest, hosted by the app itself).
 - `make install` — Release build to `/Applications/PowerUps.app` and a restart. **This is how Michał
   sees changes.**
-- `bun run release:signed` (`make dist` with the secrets) — a signed, notarized zip in `dist/`; a
-  published release goes through the Release action. Both: `docs/RELEASING.md`.
+- `bun run release:signed` (`make dist` with the secrets) — a signed, notarized zip in `dist/`.
+  Releases are never cut by hand: every merge to `main` with a `feat`, `fix`, `perf` or breaking PR
+  title releases itself (`docs/RELEASING.md`).
 - `make run` — Debug build, a separate TCC identity (see the pitfalls); `make gen` regenerates
   `PowerUps.xcodeproj` from `project.yml`; `make uninstall` removes the app (the Accessibility grant
   has to be revoked by hand in System Settings).
