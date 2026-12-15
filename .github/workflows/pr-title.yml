@@ -1,0 +1,33 @@
+name: PR title
+
+# The PR title becomes the squash commit on `main`, and that commit decides the release: `feat` a
+# minor one, `fix` and `perf` a patch, `!` or a `BREAKING CHANGE:` footer a major one, anything else
+# none (`release.yml`). A title that is not a Conventional Commit would release nothing without a
+# word, so it fails here. Keep the job name stable.
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    name: PR title
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Check the title
+        env:
+          # The title reaches the shell only through the environment, never interpolated into it.
+          TITLE: ${{ github.event.pull_request.title }}
+        run: bun scripts/conventionalRelease.ts check-title "$TITLE"

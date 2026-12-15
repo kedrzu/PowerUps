@@ -40,8 +40,9 @@ PowerUp works and why: `README.md` and `docs/spec.md`.
   - CI (`.github/workflows/build.yml`) runs on every pull request: `Build` on Ubuntu runs the tooling
     checks, `Swift` on a macOS 26 runner runs `make lint`, `make test` and a
     Release build, unsigned.
-  - Releases (`.github/workflows/release.yml`, started by hand): Developer ID, notarized, a draft on
-    GitHub Releases; the steps and the secrets in `docs/RELEASING.md`.
+  - Releases (`.github/workflows/release.yml`, on every push to `main`): the version from the
+    Conventional Commits, Developer ID, notarized, published on GitHub Releases and in the Homebrew
+    tap; `pr-title.yml` guards the PR title that decides it. Steps and secrets: `docs/RELEASING.md`.
 - **Manual verification:** a feature lives in other processes, so a change in `Features/` or
   `System/` is done only after `make install` and the "Manual verification" list in `README.md`,
   clicked through by a person.

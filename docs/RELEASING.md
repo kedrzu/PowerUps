@@ -1,9 +1,9 @@
 # Releasing PowerUps
 
 A release is a zip of `PowerUps.app` on GitHub Releases, signed with Developer ID, notarized and
-stapled, so macOS opens it without a warning. The Release action builds it into a draft; publishing
-the draft is done by hand, and publishing puts it into the Homebrew tap `kedrzu/homebrew-tap`, where
-`brew upgrade` finds it.
+stapled, so macOS opens it without a warning, and a cask in the Homebrew tap `kedrzu/homebrew-tap`,
+where `brew upgrade` finds it. Every push to `main` with a `feat`, `fix`, `perf` or breaking change
+releases itself, with the version from its Conventional Commit.
 
 ## Code identity
 
@@ -45,31 +45,37 @@ Why hardened runtime does not conflict with the app: `docs/spec.md`, 6.1.
 
 ## Releasing a version
 
-1. Pick the version, `0.2.0`, and run the action from `main`:
+Nobody releases by hand: every push to `main` that carries a releasable change is released by
+`.github/workflows/release.yml`, with no draft and no approval. `main` takes only squash-merged pull
+requests, so each push is one PR, and its title decides the release:
 
-   ```sh
-   gh workflow run release.yml -f version=0.2.0
-   ```
+- `feat` releases a minor version, `fix` and `perf` a patch;
+- `!` after the type or scope, or a `BREAKING CHANGE:` footer, a major one;
+- anything else (`docs`, `chore`, `ci`, `refactor`, `test`, `style`, `build`, `revert`) releases
+  nothing; it ships with the next release.
 
-   `.github/workflows/release.yml` checks the secrets, builds on a macOS 26 runner with `make dist`
-   (`scripts/dist.sh`): it imports the certificate into a temporary keychain, builds Release with
-   `MARKETING_VERSION` set to the version and `CURRENT_PROJECT_VERSION` to the run number, checks the
-   designated requirement and the entitlements, notarizes with `notarytool`, staples, and zips. Then it
-   creates a draft release `v0.2.0` with `PowerUps-0.2.0.zip` and notes generated from the PR titles.
+`.github/workflows/pr-title.yml` fails a pull request whose title is not a Conventional Commit, since
+it would release nothing without a word. The run:
 
-2. Check the draft under Releases: download the zip, unpack it, move the app to `/Applications` and
-   open it; macOS must not warn. `spctl -a -vv /Applications/PowerUps.app` says
-   `source=Notarized Developer ID`.
-
-3. Publish the draft. GitHub creates the tag `v0.2.0` at the commit the run built.
-
-4. Publishing starts `.github/workflows/cask.yml`: it downloads the published zip, renders
+1. **Version** (`scripts/conventionalRelease.ts version`): the commits since the last `v*` tag, the
+   largest bump among them applied once to that tag (`0.0.0` before the first release). Nothing
+   releasable ends the run here.
+2. **Release**, on a macOS 26 runner: `make test`, then `make dist` (`scripts/dist.sh`). It imports the
+   certificate into a temporary keychain, builds Release with `MARKETING_VERSION` set to the version
+   and `CURRENT_PROJECT_VERSION` to the run number, checks the designated requirement and the
+   entitlements, notarizes with `notarytool`, staples, and zips. Then it publishes the release
+   `v0.2.0` with `PowerUps-0.2.0.zip`, the tag at the pushed commit and notes from the PR titles.
+3. **Cask** (`.github/workflows/cask.yml`): downloads the published zip, renders
    `packaging/powerups.rb.tmpl` with its sha256 (`scripts/cask.sh`) and pushes `Casks/powerups.rb` to
-   `kedrzu/homebrew-tap` as `powerups 0.2.0`. A draft cannot do this: its zip is not public, so a
-   cask pointing at it would fail to download. If the run fails, fix the cause and push the cask
-   again with `gh workflow run cask.yml -f version=0.2.0`.
+   `kedrzu/homebrew-tap` as `powerups 0.2.0`. `brew upgrade` picks it up.
 
-A failed Release run leaves nothing behind but its log; fix the cause and run it again.
+Runs queue, one at a time; a waiting run counts from the tag the one before it created.
+
+**A failed run** leaves no tag and no release, so nothing is lost: the next push releases its own
+changes and the failed ones together. To release without waiting for one, run the action by hand,
+`gh workflow run release.yml`. A failure in **Cask** leaves a published release without its cask:
+push it again with `gh workflow run cask.yml -f version=0.2.0`. A macOS runner that GitHub never
+provides (arm64 capacity) fails the run the same way; retry it later.
 
 ### A signed build on this machine
 

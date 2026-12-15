@@ -8,7 +8,9 @@ description: >-
 # Git workflow
 
 This is the dev plugin's `git-workflow` contract (start, checkpoint, publish, stack, land). `main` takes only pull
-requests, squash-merged, so **the PR title becomes the commit on `main`**.
+requests, squash-merged, so **the PR title becomes the commit on `main`**, and that commit **releases itself**:
+`feat` a minor version, `fix`/`perf` a patch, `!` or a `BREAKING CHANGE:` footer a major one, other types nothing
+(`docs/RELEASING.md`). Pick the type for what a user gets, not for the size of the diff.
 
 - Format: `<type>(<scope>): <summary>` — Conventional Commits, English, imperative, lowercase summary, no trailing
   period. Types: `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `style`, `build`, `ci`, `chore`, `revert`.
