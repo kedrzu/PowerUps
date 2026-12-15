@@ -267,3 +267,85 @@ and does not react to the window disappearing. Details and excluded levers: sect
 One code change followed: removal of the 250 ms grace period after closing, whose only
 justification was the grid reflowing. `README.md` corrects a promise that had been false since the
 first commit.
+
+## 9. PowerUp: Esc does not leave full screen (2026-12-15)
+
+The request: pressing Esc must stop taking a window out of native full screen. There is no system
+setting for it on macOS 26.7.
+
+### 9.1 Where the exit comes from
+
+AppKit's own default, not a shortcut. A test app on macOS 26.7.3 showed the path:
+`-[NSWindow keyDown:]` → `_NSPostProcessKeyboardUIKey` → `-[_NSFullScreenSpace startTransition:]`.
+`NSWindow.keyDown:` is reached only when no view in the window handled the key, so the exit happens
+exactly when nothing else wanted that Esc. The keyboard-UI action table in AppKit is static; no
+`NSUserDefaults` key gates it (the shared cache holds `NSFullScreenWindowForceFailToExitFullScreen`,
+which blocks every exit, the green button included, so it is no answer).
+
+Measured per app, with the window in native full screen and one Esc sent to it:
+
+|App|Focused element|Leaves full screen|
+|-|-|-|
+|TextEdit|text area|yes|
+|Preview|image|yes|
+|Notes|note list|yes|
+|Safari|page, nothing focused|yes|
+|Finder|outline|no|
+|Terminal|text area|no|
+|Chrome|page, nothing focused|no|
+|Slack (Electron)|text area|no|
+|Linear (Electron)|group|no|
+
+The focused role predicts nothing: a text area exits in TextEdit and stays in Terminal.
+
+### 9.2 Intercept or react
+
+Considered and rejected: **an event tap that swallows Esc** when the frontmost window is in full
+screen and "nothing else would use it" (no sheet, menu, popover or text input). Whether a view
+handles Esc is decided inside the app after delivery; from outside it can only be guessed, and the
+table above shows the guess is wrong in both directions. A wrong guess eats an Esc that was meant
+to close a web page's dialog, a find bar or a completion list, which is exactly what the request
+forbids. The tap would also be a permanent active tap on the keyboard path, where one stall of the
+main thread delays every keystroke system-wide.
+
+Chosen: **react after the fact.** A listen-only `NSEvent` global monitor sees a bare Esc; if the
+frontmost window was in full screen and leaves it within 0.6 s, PowerUps sets `AXFullScreen` back
+to `true`. The Esc is always delivered, so everything it does elsewhere keeps working, and an Esc
+that was handled never causes an exit, so there is nothing to undo.
+
+The cost is visible. Measured in TextEdit and Preview: `AXFullScreen` reads `false` 82–119 ms after
+the Esc; a request to re-enter during the exit animation flips the attribute to `true` for ~10 ms
+and is dropped (AppKit gates entering during exit behind the per-app
+`NSFullScreenAllowEnterDuringExit` default, which is not ours to write); the attempt ~700 ms after
+the Esc takes. The window animates out and back, about 1.5 s. Hence retries every 250 ms for up to
+3 s, and two `true` readings 150 ms apart before calling it restored.
+
+**Reversal:** the switch. If the round trip proves worse than the exit, the intercept option above
+is the only other one, and its failure mode is a lost Esc.
+
+### 9.3 Knowing the state before the Esc
+
+The first design read the focused window when the Esc arrived. Measured: that read is answered
+only after the app has handled the key and already says windowed, so it could not tell "just left
+full screen" from "never was". The session therefore keeps the frontmost app's focused window and
+its full-screen state, read 0.8 s after every Space change and app switch (entering and leaving
+full screen both change the Space). The cache is cleared the moment either event fires, so an Esc
+during a transition does nothing, which is the safe side: a stale "full screen" would pull back a
+window the user had just taken out with the green button.
+
+### 9.4 Browser engines are left alone
+
+Chrome turns the whole window into native full screen for a web page's element full screen
+(measured with `requestFullscreen()`: the same `AXStandardWindow` reports `AXFullScreen = true`),
+and Esc ends it. Putting that window back would trap the user in a full-screen browser after
+closing a video. These apps never take the AppKit exit anyway (Chrome, Slack, Linear above), so
+skipping them costs nothing. Safari's element full screen is a separate window, so the watched
+window never changes and Safari needs no exception.
+
+They are recognised by bundle shape, not by a list of identifiers: every Chromium app (Chrome, Arc,
+Dia, Vivaldi, Opera, Electron, CEF) ships a `… Helper (Renderer).app`, every Gecko app (Firefox,
+Zen) a `XUL` library. Checked against `/Applications` on this machine. Firefox and Zen were not
+measured in full screen; skipping them is a precaution, not a measured need.
+
+**Reversal:** dropping `WebEngineSignature` turns the power-up on in those apps, with the video
+problem above.

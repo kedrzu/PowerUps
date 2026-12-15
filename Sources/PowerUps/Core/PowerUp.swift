@@ -12,6 +12,7 @@ struct PowerUpID: RawRepresentable, Hashable, Sendable {
 
 extension PowerUpID {
     static let missionControlMiddleClickClose = PowerUpID(rawValue: "missionControl.middleClickClose")
+    static let fullScreenKeepOnEscape = PowerUpID(rawValue: "fullScreen.keepOnEscape")
 }
 
 /// Something the system must grant before a power-up can run at all.
