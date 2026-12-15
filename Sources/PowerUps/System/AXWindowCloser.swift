@@ -57,7 +57,7 @@ enum AXWindowCloser {
 
     // MARK: Lookup
 
-    private static func axWindow(in app: AXUIElement, matching windowID: CGWindowID) -> AXUIElement? {
+    static func axWindow(in app: AXUIElement, matching windowID: CGWindowID) -> AXUIElement? {
         var value: CFTypeRef?
         let status = AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &value)
 
@@ -92,7 +92,7 @@ enum AXWindowCloser {
     /// attribute every window manager reads. A full-screen window still reports
     /// a close button, so checking for the button alone would happily do the
     /// wrong thing to a tile in the Spaces strip.
-    private static func isFullScreen(_ window: AXUIElement) -> Bool {
+    static func isFullScreen(_ window: AXUIElement) -> Bool {
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(window, "AXFullScreen" as CFString, &value) == .success,
             let value, CFGetTypeID(value) == CFBooleanGetTypeID()

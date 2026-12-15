@@ -15,6 +15,7 @@ final class AppEnvironment {
     private let store = UserDefaultsPowerUpStore()
     private let registry: PowerUpRegistry
     private let missionControl: MissionControlCloseWindowPowerUp
+    private let fullScreenEscape = FullScreenEscapePowerUp()
 
     private let menuBar = MenuBarController()
     private let model = PowerUpsViewModel()
@@ -28,6 +29,7 @@ final class AppEnvironment {
         registry = PowerUpRegistry(store: store)
         missionControl = MissionControlCloseWindowPowerUp(windows: windows)
         registry.register(missionControl)
+        registry.register(fullScreenEscape)
         missionControl.onAvailabilityChanged = { [weak self] in self?.permissionMayHaveChanged() }
         wire()
     }
