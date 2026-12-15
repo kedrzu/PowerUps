@@ -36,13 +36,13 @@ final class AppEnvironment {
 
     private func wire() {
         menuBar.onToggle = { [weak self] id, enabled in self?.setEnabled(enabled, for: id) }
-        menuBar.onGrantAccessibility = { AccessibilityPermission.openSystemSettings() }
+        menuBar.onGrantAccessibility = { [weak self] in self?.requestAccessibility() }
         menuBar.onRequestSettings = { [weak self] in self?.showSettings() }
         menuBar.onRequestQuit = { NSApp.terminate(nil) }
         menuBar.onWillOpenMenu = { [weak self] in self?.refresh() }
 
         model.onToggle = { [weak self] id, enabled in self?.setEnabled(enabled, for: id) }
-        model.onGrantAccessibility = { AccessibilityPermission.openSystemSettings() }
+        model.onGrantAccessibility = { [weak self] in self?.requestAccessibility() }
         model.onLaunchAtLoginChanged = { [weak self] enabled in
             LoginItem.setEnabled(enabled)
             self?.refresh()
@@ -82,12 +82,7 @@ final class AppEnvironment {
         // not at launch.
         if enabled, registry.availability(id) == .missingPermission(.accessibility) {
             AccessibilityPermission.prompt()
-            // Stopped before it is replaced: the watcher has no deinit cleanup,
-            // so an orphan would tick on unattended.
-            grantWatcher?.stop()
-            let watcher = AccessibilityGrantWatcher { [weak self] in self?.permissionMayHaveChanged() }
-            watcher.start()
-            grantWatcher = watcher
+            watchForGrant()
         }
 
         // Recorded either way. The switch means "the user wants this on"; whether
@@ -95,6 +90,29 @@ final class AppEnvironment {
         // it without a second trip to the menu.
         registry.setEnabled(enabled, for: id)
         refresh()
+    }
+
+    /// The menu's and the Settings window's "grant" action. Opening System Settings
+    /// alone leaves the user hunting for the app with "+": the prompt is what puts
+    /// PowerUps on the Accessibility list, so Settings opens on a row that only
+    /// needs switching on. A grant that is not honoured (an older signature's) is
+    /// dropped first, or the list would keep showing the dead row as allowed.
+    private func requestAccessibility() {
+        if model.accessibility == .notEffective {
+            AccessibilityPermission.resetGrant()
+        }
+        AccessibilityPermission.prompt()
+        watchForGrant()
+        AccessibilityPermission.openSystemSettings()
+    }
+
+    private func watchForGrant() {
+        // Stopped before it is replaced: the watcher has no deinit cleanup,
+        // so an orphan would tick on unattended.
+        grantWatcher?.stop()
+        let watcher = AccessibilityGrantWatcher { [weak self] in self?.permissionMayHaveChanged() }
+        watcher.start()
+        grantWatcher = watcher
     }
 
     private func permissionMayHaveChanged() {
@@ -132,7 +150,9 @@ final class AppEnvironment {
                 availability: powerUp.availability)
         }
         model.rows = rows
-        model.isAccessibilityTrusted = AccessibilityPermission.isTrusted
+        model.accessibility = AccessibilityStatus.from(
+            isTrusted: AccessibilityPermission.isTrusted,
+            availabilities: rows.map(\.availability))
         model.launchAtLogin = LoginItem.isEnabled
         menuBar.apply(rows: rows)
     }

@@ -15,7 +15,7 @@ APP_DEBUG  := $(DD)/Build/Products/Debug/PowerUps.app
 APP_REL    := $(DD)/Build/Products/Release/PowerUps.app
 INSTALLED  := /Applications/PowerUps.app
 
-.PHONY: gen build debug test run install uninstall clean format lint
+.PHONY: gen build debug test run install uninstall dist clean format lint
 
 gen:
 	xcodegen generate
@@ -47,8 +47,17 @@ uninstall:
 	rm -rf $(INSTALLED)
 	@echo "Revoke Accessibility for PowerUps in System Settings > Privacy & Security if it lingers."
 
+# A release: Developer ID, notarized, stapled, zipped into dist/. Needs the Apple secrets in the
+# environment, so run it as `bun run release:signed` (docs/RELEASING.md); CI's release.yml passes
+# VERSION and BUILD_NUMBER.
+VERSION ?=
+BUILD_NUMBER ?=
+
+dist: gen
+	VERSION="$(VERSION)" BUILD_NUMBER="$(BUILD_NUMBER)" bash scripts/dist.sh
+
 clean:
-	rm -rf build PowerUps.xcodeproj
+	rm -rf build dist PowerUps.xcodeproj
 
 # swift-format ships with Xcode; its rules are in `.swift-format`. `lint` fails on any
 # formatting difference or rule violation, `format` rewrites the files in place.

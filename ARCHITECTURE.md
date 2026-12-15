@@ -22,8 +22,8 @@ PowerUp works and why: `README.md` and `docs/spec.md`.
 |-|-|
 |`Sources/PowerUps`|the app: `App/` composition root, `Core/` pure logic (Foundation and CoreGraphics only, guarded by a test), `System/`, `Features/`, `UI/`|
 |`Tests/PowerUpsTests`|XCTest unit tests, hosted by the app|
-|`packages/cli`|`@powerups/cli`, the `powerups` binary: registers nzyme's `pen` commands, run as `bun pen …`; no build step|
-|`scripts/`|repo checks run with the TypeScript tests (the Nx inputs guard)|
+|`packages/cli`|`@powerups/cli`, the `powerups` binary: registers nzyme's `pen` and `secrets` commands, run as `bun pen …` and `bun secrets …`; no build step|
+|`scripts/`|repo checks run with the TypeScript tests (the Nx inputs guard); `dist.sh`, the signed and notarized release build|
 |`design/`|the Pen file and the design logs (`design/<feature>.md`)|
 
 ## Tooling and workflow
@@ -38,7 +38,10 @@ PowerUp works and why: `README.md` and `docs/spec.md`.
   - Tooling: `bun run typecheck`, `bun run lint:check` (oxlint, ESLint for Markdown and
     `package.json`, `bun pen check`), `bun run format:check` (oxfmt, Markdown), `bun run tests:full`.
   - CI (`.github/workflows/build.yml`) runs on every pull request: `Build` on Ubuntu runs the tooling
-    checks, `Swift` on a macOS 26 runner runs `make lint` and `make test` unsigned.
+    checks, `Swift` on a macOS 26 runner runs `make lint`, `make test` and a
+    Release build, unsigned.
+  - Releases (`.github/workflows/release.yml`, started by hand): Developer ID, notarized, a draft on
+    GitHub Releases; the steps and the secrets in `docs/RELEASING.md`.
 - **Manual verification:** a feature lives in other processes, so a change in `Features/` or
   `System/` is done only after `make install` and the "Manual verification" list in `README.md`,
   clicked through by a person.
@@ -58,6 +61,10 @@ PowerUp works and why: `README.md` and `docs/spec.md`.
   with 4-space indentation and 120-column lines to match the rest of the repo.
 - **CI runs the Swift tests on a macOS runner.** Xcode exists only on macOS; the job builds unsigned,
   since the Accessibility grant that needs a stable signature matters only on a real machine.
+- **The designated requirement names the team, not the certificate,** so the Accessibility grant
+  survives certificate renewal: `docs/decisions/team-scoped-designated-requirement.md`.
+- **Release secrets live in the secret store** (`bun secrets`, Bitwarden, prefix `POWERUPS_`), the
+  only readable copy; the GitHub secrets are set from it.
 - **No branch protection on GitHub.** The repo is private on the free plan, which has no rulesets;
   agents are kept off `main` by `.claude/git.json`.
 - **Repo skills cover only design and TypeScript conventions.** nzyme's `ioc`, `logging` and
