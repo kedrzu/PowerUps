@@ -1,6 +1,6 @@
 # Package Update Notes
 
-Last updated: 2026-12-22
+Last updated: 2026-12-29
 
 The scope of the scheduled run is in `.claude/schedules/update-packages.md`. Constraints on nzyme's own
 dependencies are in `nzyme/docs/package_update.md`.
